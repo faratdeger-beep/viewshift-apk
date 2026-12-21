@@ -69,6 +69,21 @@
       padding: 16px; display: flex; flex-direction: column; gap: 12px;
     }
 
+    .license-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      font-size: 12.5px;
+    }
+    .license-banner.show { display: flex; }
+    .license-banner strong { display: block; font-size: 13px; color: #FCA5A5; }
+    .license-banner span { color: var(--muted); }
+
     .status-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .badge {
       display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600;
@@ -81,6 +96,7 @@
     .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 
     .preset {
+      position: relative;
       border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
       border-radius: 14px; padding: 12px 10px; text-align: left; cursor: pointer;
       transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
@@ -90,6 +106,13 @@
     .preset strong { display: block; font-size: 15px; }
     .preset span { font-size: 11px; color: var(--muted); }
 
+    .del-btn {
+      position: absolute; top: 6px; right: 6px;
+      border: none; background: transparent; color: var(--muted);
+      font-size: 13px; cursor: pointer; padding: 2px 5px;
+    }
+
+    .section-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .section-title { margin: 0; font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
 
     .inputs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -99,14 +122,21 @@
       background: var(--surface-2); color: var(--text); padding: 10px 11px; font-size: 14px;
     }
 
-    .actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; }
     .btn-primary {
-      border: none; border-radius: 14px; padding: 13px 16px; font-size: 14px; font-weight: 700;
+      border: none; border-radius: 14px; padding: 13px 14px; font-size: 13.5px; font-weight: 700;
       background: var(--accent); color: var(--accent-ink); cursor: pointer;
     }
     .btn-reset {
-      border: 1px solid var(--border); border-radius: 14px; padding: 13px 16px; font-size: 14px;
+      border: 1px solid var(--border); border-radius: 14px; padding: 13px 14px; font-size: 13.5px;
       font-weight: 600; background: var(--surface-2); color: var(--danger); cursor: pointer;
+    }
+
+    .locked-ui .preset,
+    .locked-ui .btn-primary,
+    .locked-ui #saveCustomBtn {
+      opacity: 0.45;
+      pointer-events: none;
     }
 
     .log {
@@ -116,14 +146,12 @@
       white-space: pre-wrap;
     }
 
-    .footer {
-      text-align: center; font-size: 12px; color: var(--muted); padding-top: 4px;
-    }
+    .footer { text-align: center; font-size: 12px; color: var(--muted); padding-top: 4px; }
     .footer strong { color: var(--accent); font-weight: 700; }
   </style>
 </head>
 <body>
-  <div class="app">
+  <div class="app" id="appRoot">
     <div class="topbar">
       <div class="brand">
         <h1 id="t_title">ViewShift Panel</h1>
@@ -132,6 +160,13 @@
       <div class="controls-row">
         <button class="pill-btn" id="langBtn" type="button">EN</button>
         <button class="pill-btn" id="themeBtn" type="button">Açık</button>
+      </div>
+    </div>
+
+    <div class="license-banner" id="licenseBanner">
+      <div>
+        <strong id="t_licTitle">Lisans Gerekli</strong>
+        <span id="t_licMsg">Komutlar kilitli. Aktif üyelik anahtarı bekleniyor.</span>
       </div>
     </div>
 
@@ -149,7 +184,11 @@
     </div>
 
     <div class="card">
-      <p class="section-title" id="t_custom">Özel</p>
+      <div class="section-header">
+        <p class="section-title" id="t_custom">Özel</p>
+        <span class="badge" id="ratioPreview">Oran: -</span>
+      </div>
+
       <div class="inputs">
         <div class="field">
           <label id="t_w" for="wInput">Genişlik</label>
@@ -167,8 +206,11 @@
 
       <div class="actions">
         <button class="btn-primary" id="applyCustomBtn" type="button">Özel Uygula</button>
+        <button class="pill-btn" id="saveCustomBtn" type="button">Profil Kaydet</button>
         <button class="btn-reset" id="resetBtn" type="button">Sıfırla</button>
       </div>
+
+      <div class="grid" id="savedCustomGrid"></div>
     </div>
 
     <div class="card">
@@ -191,14 +233,19 @@
         connected: "Shizuku bağlı",
         presets: "Hazır Oranlar",
         custom: "Özel",
+        ratio: "Oran",
         w: "Genişlik",
         h: "Yükseklik",
         dpi: "DPI",
         applyCustom: "Özel Uygula",
+        saveCustom: "Profil Kaydet",
         reset: "Sıfırla",
         log: "Kayıt",
         missingDims: "Genişlik ve yükseklik gir.",
-        sent: "Komut gönderildi: "
+        savedProfile: "Profil kaydedildi: ",
+        sent: "Komut gönderildi: ",
+        licTitle: "Lisans Gerekli",
+        licMsg: "Komutlar kilitli. Aktif üyelik anahtarı bekleniyor."
       },
       en: {
         title: "ViewShift Panel",
@@ -210,14 +257,19 @@
         connected: "Shizuku connected",
         presets: "Presets",
         custom: "Custom",
+        ratio: "Ratio",
         w: "Width",
         h: "Height",
         dpi: "DPI",
         applyCustom: "Apply Custom",
+        saveCustom: "Save Profile",
         reset: "Reset",
         log: "Log",
         missingDims: "Enter width and height.",
-        sent: "Command sent: "
+        savedProfile: "Saved profile: ",
+        sent: "Command sent: ",
+        licTitle: "License Required",
+        licMsg: "Commands locked. Active membership key required."
       }
     };
 
@@ -230,9 +282,12 @@
       { id: "custom", label: null,   sub: "wm size / dpi", cmd: null }
     ];
 
+    const CUSTOM_KEY = "vs_custom_resolutions";
     let lang = localStorage.getItem("vs_lang") || "tr";
     let theme = localStorage.getItem("vs_theme") || "dark";
     let activePreset = null;
+    let isLicensed = true;
+    let savedCustoms = JSON.parse(localStorage.getItem(CUSTOM_KEY) || "[]");
 
     const log = (msg) => {
       const box = document.getElementById("logBox");
@@ -241,10 +296,29 @@
     };
 
     const runNative = (cmd) => {
+      if (!isLicensed && !cmd.includes("reset")) {
+        log(I18N[lang].licMsg);
+        return;
+      }
       log(I18N[lang].sent + cmd);
       if (window.AndroidBridge && typeof window.AndroidBridge.runCommand === "function") {
         window.AndroidBridge.runCommand(cmd);
       }
+    };
+
+    const calcRatio = (w, h) => {
+      const a = parseInt(w, 10), b = parseInt(h, 10);
+      if (!a || !b) return "-";
+      const gcd = (x, y) => (y === 0 ? x : gcd(y, x % y));
+      const d = gcd(a, b);
+      const rw = Math.round(a / d), rh = Math.round(b / d);
+      return (rw > 40 || rh > 40) ? (a / b).toFixed(2) : `${rw}:${rh}`;
+    };
+
+    const updateRatioPreview = () => {
+      const w = document.getElementById("wInput").value.trim();
+      const h = document.getElementById("hInput").value.trim();
+      document.getElementById("ratioPreview").textContent = `${I18N[lang].ratio}: ${calcRatio(w, h)}`;
     };
 
     const renderPresets = () => {
@@ -269,6 +343,35 @@
       });
     };
 
+    const renderSavedCustoms = () => {
+      const box = document.getElementById("savedCustomGrid");
+      box.innerHTML = "";
+      savedCustoms.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "preset";
+        card.innerHTML = `
+          <strong>${item.w}×${item.h}</strong>
+          <span>${item.dpi ? item.dpi + " DPI · " : ""}${calcRatio(item.w, item.h)}</span>
+          <button type="button" class="del-btn" aria-label="Sil">✕</button>
+        `;
+        card.onclick = () => {
+          document.getElementById("wInput").value = item.w;
+          document.getElementById("hInput").value = item.h;
+          document.getElementById("dpiInput").value = item.dpi || "";
+          updateRatioPreview();
+          runNative(`wm size ${item.w}x${item.h}`);
+          if (item.dpi) runNative(`wm density ${item.dpi}`);
+        };
+        card.querySelector(".del-btn").onclick = (e) => {
+          e.stopPropagation();
+          savedCustoms.splice(idx, 1);
+          localStorage.setItem(CUSTOM_KEY, JSON.stringify(savedCustoms));
+          renderSavedCustoms();
+        };
+        box.appendChild(card);
+      });
+    };
+
     const applyLang = () => {
       const d = I18N[lang];
       document.documentElement.lang = lang;
@@ -283,12 +386,17 @@
       document.getElementById("t_h").textContent = d.h;
       document.getElementById("t_dpi").textContent = d.dpi;
       document.getElementById("applyCustomBtn").textContent = d.applyCustom;
+      document.getElementById("saveCustomBtn").textContent = d.saveCustom;
       document.getElementById("resetBtn").textContent = d.reset;
       document.getElementById("t_log").textContent = d.log;
+      document.getElementById("t_licTitle").textContent = d.licTitle;
+      document.getElementById("t_licMsg").textContent = d.licMsg;
       if (!document.getElementById("statusDot").classList.contains("ok")) {
         document.getElementById("statusText").textContent = d.waiting;
       }
       renderPresets();
+      renderSavedCustoms();
+      updateRatioPreview();
     };
 
     const applyTheme = () => {
@@ -315,6 +423,9 @@
       }
     };
 
+    document.getElementById("wInput").addEventListener("input", updateRatioPreview);
+    document.getElementById("hInput").addEventListener("input", updateRatioPreview);
+
     document.getElementById("applyCustomBtn").onclick = () => {
       const w = document.getElementById("wInput").value.trim();
       const h = document.getElementById("hInput").value.trim();
@@ -324,6 +435,18 @@
       renderPresets();
       runNative(`wm size ${w}x${h}`);
       if (dpi) runNative(`wm density ${dpi}`);
+    };
+
+    document.getElementById("saveCustomBtn").onclick = () => {
+      const w = document.getElementById("wInput").value.trim();
+      const h = document.getElementById("hInput").value.trim();
+      const dpi = document.getElementById("dpiInput").value.trim();
+      if (!w || !h) { log(I18N[lang].missingDims); return; }
+      savedCustoms.unshift({ w, h, dpi });
+      savedCustoms = savedCustoms.slice(0, 6);
+      localStorage.setItem(CUSTOM_KEY, JSON.stringify(savedCustoms));
+      renderSavedCustoms();
+      log(I18N[lang].savedProfile + `${w}x${h}`);
     };
 
     document.getElementById("resetBtn").onclick = () => {
@@ -338,6 +461,14 @@
       dot.className = "dot " + (connected ? "ok" : "err");
       txt.textContent = msg || (connected ? I18N[lang].connected : I18N[lang].waiting);
       log(txt.textContent);
+    };
+
+    window.onLicenseStatus = (active, msg) => {
+      isLicensed = Boolean(active);
+      document.getElementById("appRoot").classList.toggle("locked-ui", !isLicensed);
+      const banner = document.getElementById("licenseBanner");
+      banner.classList.toggle("show", !isLicensed);
+      if (msg) document.getElementById("t_licMsg").textContent = msg;
     };
 
     applyTheme();
