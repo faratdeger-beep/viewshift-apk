@@ -25,6 +25,7 @@ class MainActivity : AppCompatActivity() {
         if (requestCode == shizukuReqCode) {
             val granted = grantResult == PackageManager.PERMISSION_GRANTED
             pushStatus(granted, if (granted) "Shizuku bağlı" else "İzin reddedildi")
+            pushLog(if (granted) "Shizuku izni verildi." else "Shizuku izni reddedildi.")
         }
     }
 
@@ -34,6 +35,7 @@ class MainActivity : AppCompatActivity() {
 
     private val binderDeadListener = Shizuku.OnBinderDeadListener {
         pushStatus(false, "Shizuku servisi kapandı")
+        pushLog("Shizuku binder bağlantısı koptu.")
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -77,30 +79,45 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private fun isPreMarshmallow(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.M
+    private fun needsRuntimePermission(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+
+    private fun hasShizukuPermission(): Boolean {
+        if (!needsRuntimePermission()) return true
+        return try {
+            Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+        } catch (_: Throwable) {
+            false
+        }
+    }
 
     private fun checkAndSyncShizuku(requestIfNeeded: Boolean) {
         if (!Shizuku.pingBinder()) {
             pushStatus(false, "Shizuku çalışmıyor")
             return
         }
-        if (isPreMarshmallow()) {
+        if (hasShizukuPermission()) {
             pushStatus(true, "Shizuku bağlı")
-            return
-        }
-        val granted = Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
-        if (granted) {
-            pushStatus(true, "Shizuku bağlı")
-        } else if (requestIfNeeded) {
-            Shizuku.requestPermission(shizukuReqCode)
-            pushStatus(false, "İzin bekleniyor")
+        } else if (requestIfNeeded && needsRuntimePermission()) {
+            try {
+                Shizuku.requestPermission(shizukuReqCode)
+                pushStatus(false, "İzin bekleniyor")
+            } catch (e: Throwable) {
+                pushStatus(false, "İzin hatası")
+                pushLog("requestPermission hatası: ${e.message ?: e.javaClass.simpleName}")
+            }
         } else {
             pushStatus(false, "İzin gerekli")
         }
     }
 
+    private fun escapeJs(text: String): String =
+        text.replace("\\", "\\\\")
+            .replace("'", "\\'")
+            .replace("\r", "")
+            .replace("\n", " | ")
+
     private fun pushStatus(connected: Boolean, message: String) {
-        val safe = message.replace("\\", "\\\\").replace("'", "\\'")
+        val safe = escapeJs(message)
         runOnUiThread {
             if (::webView.isInitialized) {
                 webView.evaluateJavascript("window.onShizukuStatus($connected, '$safe');", null)
@@ -109,7 +126,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun pushLog(message: String) {
-        val safe = message.replace("\\", "\\\\").replace("'", "\\'")
+        val safe = escapeJs(message)
         runOnUiThread {
             if (::webView.isInitialized) {
                 webView.evaluateJavascript(
@@ -121,7 +138,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun pushLicense(active: Boolean, message: String) {
-        val safe = message.replace("\\", "\\\\").replace("'", "\\'")
+        val safe = escapeJs(message)
         runOnUiThread {
             if (::webView.isInitialized) {
                 webView.evaluateJavascript("window.onLicenseStatus($active, '$safe');", null)
@@ -133,43 +150,31 @@ class MainActivity : AppCompatActivity() {
         ioExecutor.execute {
             if (!Shizuku.pingBinder()) {
                 pushStatus(false, "Binder bağlı değil")
-                pushLog("Binder bağlı değil")
+                pushLog("Hata: Shizuku binder bağlı değil.")
                 return@execute
             }
-            if (!isPreMarshmallow() && Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
-                pushStatus(false, "İzin yok")
-                pushLog("İzin yok")
+            if (!hasShizukuPermission()) {
+                pushStatus(false, "İzin gerekli")
+                pushLog("Hata: Shizuku izni verilmemiş.")
                 return@execute
             }
 
             try {
-                val method = Shizuku::class.java.getDeclaredMethod(
-                    "newProcess",
-                    Array<String>::class.java,
-                    Array<String>::class.java,
-                    String::class.java
-                )
-                method.isAccessible = true
-                val process = method.invoke(
-                    null,
-                    arrayOf("sh", "-c", command),
-                    null,
-                    null
-                ) as Process
-
+                val process = ShizukuNewProcessBridge.create(arrayOf("sh", "-c", command))
                 val out = BufferedReader(InputStreamReader(process.inputStream)).readText().trim()
                 val err = BufferedReader(InputStreamReader(process.errorStream)).readText().trim()
                 val exit = process.waitFor()
 
                 val summary = when {
-                    err.isNotEmpty() -> "Hata ($exit): $err"
-                    out.isNotEmpty() -> "OK: $out"
-                    else -> "OK ($exit): $command"
+                    exit != 0 && err.isNotEmpty() -> "Hata ($exit):$err"
+                    exit != 0 -> "Hata ($exit):$command"
+                    err.isNotEmpty() -> "Uyarı ($exit):$err"
+                    out.isNotEmpty() -> "OK ($exit):$out"
+                    else -> "OK ($exit):$command"
                 }
                 pushLog(summary)
-            } catch (e: Exception) {
-                val errMsg = "Shell hatası: ${e.message ?: "bilinmeyen"}"
-                pushLog(errMsg)
+            } catch (e: Throwable) {
+                pushLog("Shell hatası (${e.javaClass.simpleName}):${e.message ?: "erişim reddedildi"}")
             }
         }
     }
@@ -223,4 +228,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
+}
+
+private object ShizukuNewProcessBridge : Shizuku() {
+    fun create(cmd: Array<String>): Process = newProcess(cmd, null, null)
 }
