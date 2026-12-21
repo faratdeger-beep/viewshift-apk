@@ -60,9 +60,7 @@
       border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
       border-radius: 12px; padding: 8px 11px; font-size: 12px; font-weight: 600; cursor: pointer;
     }
-    .pill-btn.accent {
-      background: var(--accent); color: var(--accent-ink); border-color: transparent;
-    }
+    .pill-btn.accent { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 
     .card {
       background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
@@ -70,14 +68,9 @@
     }
 
     .license-banner {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 12px 14px;
-      border-radius: 14px;
-      background: rgba(239, 68, 68, 0.14);
-      border: 1px solid rgba(239, 68, 68, 0.35);
+      display: none; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 14px; border-radius: 14px;
+      background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.35);
       font-size: 12.5px;
     }
     .license-banner.show { display: flex; }
@@ -96,33 +89,36 @@
     .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 
     .preset {
-      position: relative;
-      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      position: relative; border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
       border-radius: 14px; padding: 12px 10px; text-align: left; cursor: pointer;
       transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
     }
     .preset:active { transform: scale(0.98); }
     .preset.active { border-color: var(--accent); background: var(--accent-soft); }
-    .preset strong { display: block; font-size: 15px; }
+    .preset strong { display: block; font-size: 14px; padding-right: 14px; }
     .preset span { font-size: 11px; color: var(--muted); }
 
     .del-btn {
-      position: absolute; top: 6px; right: 6px;
-      border: none; background: transparent; color: var(--muted);
-      font-size: 13px; cursor: pointer; padding: 2px 5px;
+      position: absolute; top: 6px; right: 6px; border: none; background: transparent;
+      color: var(--muted); font-size: 13px; cursor: pointer; padding: 2px 5px;
     }
 
     .section-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .section-title { margin: 0; font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .section-title {
+      margin: 0; font-size: 13px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.6px;
+    }
 
     .inputs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
     .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 5px; }
-    .field input {
+    .field input, .field select {
       width: 100%; border-radius: 12px; border: 1px solid var(--border);
       background: var(--surface-2); color: var(--text); padding: 10px 11px; font-size: 14px;
     }
 
     .actions { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; }
+    .actions-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
     .btn-primary {
       border: none; border-radius: 14px; padding: 13px 14px; font-size: 13.5px; font-weight: 700;
       background: var(--accent); color: var(--accent-ink); cursor: pointer;
@@ -134,7 +130,8 @@
 
     .locked-ui .preset,
     .locked-ui .btn-primary,
-    .locked-ui #saveCustomBtn {
+    .locked-ui #saveCustomBtn,
+    .locked-ui #saveAppProfileBtn {
       opacity: 0.45;
       pointer-events: none;
     }
@@ -214,6 +211,31 @@
     </div>
 
     <div class="card">
+      <div class="section-header">
+        <p class="section-title" id="t_apps">Uygulama Seç</p>
+        <button class="pill-btn" id="refreshAppsBtn" type="button">Yenile</button>
+      </div>
+
+      <div class="field">
+        <input id="appSearchInput" type="text" placeholder="Uygulama ara (ör. PUBG, Chrome)..." />
+      </div>
+
+      <div class="field">
+        <label id="t_appSelectLabel" for="appSelect">Hedef Uygulama</label>
+        <select id="appSelect">
+          <option value="">Uygulamalar yükleniyor...</option>
+        </select>
+      </div>
+
+      <div class="actions-2">
+        <button class="pill-btn" id="saveAppProfileBtn" type="button">Uygulama Profili Kaydet</button>
+        <button class="btn-primary" id="launchAppApplyBtn" type="button">Aç + Uygula</button>
+      </div>
+
+      <div class="grid" id="savedAppProfilesGrid"></div>
+    </div>
+
+    <div class="card">
       <p class="section-title" id="t_log">Kayıt</p>
       <div class="log" id="logBox">Hazır.</div>
     </div>
@@ -240,6 +262,12 @@
         applyCustom: "Özel Uygula",
         saveCustom: "Profil Kaydet",
         reset: "Sıfırla",
+        apps: "Uygulama Seç",
+        refresh: "Yenile",
+        searchPlaceholder: "Uygulama ara (ör. PUBG, Chrome)...",
+        appSelectLabel: "Hedef Uygulama",
+        saveAppProfile: "Uygulama Profili Kaydet",
+        launchApply: "Aç + Uygula",
         log: "Kayıt",
         missingDims: "Genişlik ve yükseklik gir.",
         savedProfile: "Profil kaydedildi: ",
@@ -264,6 +292,12 @@
         applyCustom: "Apply Custom",
         saveCustom: "Save Profile",
         reset: "Reset",
+        apps: "Select App",
+        refresh: "Refresh",
+        searchPlaceholder: "Search app (e.g. PUBG, Chrome)...",
+        appSelectLabel: "Target App",
+        saveAppProfile: "Save App Profile",
+        launchApply: "Launch + Apply",
         log: "Log",
         missingDims: "Enter width and height.",
         savedProfile: "Saved profile: ",
@@ -274,20 +308,24 @@
     };
 
     const PRESETS = [
-      { id: "16:10", label: "16:10", sub: "1200×1920", cmd: "wm size 1200x1920" },
-      { id: "4:3",   label: "4:3",   sub: "1080×1440", cmd: "wm size 1080x1440" },
-      { id: "3:2",   label: "3:2",   sub: "1080×1620", cmd: "wm size 1080x1620" },
-      { id: "16:9",  label: "16:9",  sub: "1080×1920", cmd: "wm size 1080x1920" },
-      { id: "2:1",   label: "2:1",   sub: "1080×2160", cmd: "wm size 1080x2160" },
-      { id: "custom", label: null,   sub: "wm size / dpi", cmd: null }
+      { id: "16:10", label: "16:10", sub: "1200×1920", w: 1200, h: 1920, dpi: null },
+      { id: "4:3",   label: "4:3",   sub: "1080×1440", w: 1080, h: 1440, dpi: null },
+      { id: "3:2",   label: "3:2",   sub: "1080×1620", w: 1080, h: 1620, dpi: null },
+      { id: "16:9",  label: "16:9",  sub: "1080×1920", w: 1080, h: 1920, dpi: null },
+      { id: "2:1",   label: "2:1",   sub: "1080×2160", w: 1080, h: 2160, dpi: null },
+      { id: "custom", label: null,   sub: "wm size / dpi", w: null, h: null, dpi: null }
     ];
 
     const CUSTOM_KEY = "vs_custom_resolutions";
+    const APP_PROFILES_KEY = "vs_app_profiles";
+
     let lang = localStorage.getItem("vs_lang") || "tr";
     let theme = localStorage.getItem("vs_theme") || "dark";
     let activePreset = null;
     let isLicensed = true;
     let savedCustoms = JSON.parse(localStorage.getItem(CUSTOM_KEY) || "[]");
+    let savedAppProfiles = JSON.parse(localStorage.getItem(APP_PROFILES_KEY) || "[]");
+    let installedApps = [];
 
     const log = (msg) => {
       const box = document.getElementById("logBox");
@@ -295,7 +333,7 @@
       box.textContent = `[${time}] ${msg}\n` + box.textContent;
     };
 
-    const runNative = (cmd) => {
+    const sendCmd = (cmd) => {
       if (!isLicensed && !cmd.includes("reset")) {
         log(I18N[lang].licMsg);
         return;
@@ -303,6 +341,16 @@
       log(I18N[lang].sent + cmd);
       if (window.AndroidBridge && typeof window.AndroidBridge.runCommand === "function") {
         window.AndroidBridge.runCommand(cmd);
+      }
+    };
+
+    const applyResolution = (w, h, dpi, keepNativeDensity = true) => {
+      if (keepNativeDensity && !dpi) {
+        sendCmd("wm density reset");
+      }
+      sendCmd(`wm size ${w}x${h}`);
+      if (dpi) {
+        sendCmd(`wm density ${dpi}`);
       }
     };
 
@@ -337,7 +385,7 @@
             document.getElementById("wInput").focus();
             return;
           }
-          runNative(p.cmd);
+          applyResolution(p.w, p.h, p.dpi, true);
         };
         grid.appendChild(btn);
       });
@@ -359,14 +407,99 @@
           document.getElementById("hInput").value = item.h;
           document.getElementById("dpiInput").value = item.dpi || "";
           updateRatioPreview();
-          runNative(`wm size ${item.w}x${item.h}`);
-          if (item.dpi) runNative(`wm density ${item.dpi}`);
+          applyResolution(item.w, item.h, item.dpi || null, true);
         };
         card.querySelector(".del-btn").onclick = (e) => {
           e.stopPropagation();
           savedCustoms.splice(idx, 1);
           localStorage.setItem(CUSTOM_KEY, JSON.stringify(savedCustoms));
           renderSavedCustoms();
+        };
+        box.appendChild(card);
+      });
+    };
+
+    const renderAppSelect = () => {
+      const q = (document.getElementById("appSearchInput").value || "").trim().toLowerCase();
+      const select = document.getElementById("appSelect");
+      const filtered = installedApps.filter(a =>
+        a.label.toLowerCase().includes(q) || a.packageName.toLowerCase().includes(q)
+      );
+
+      select.innerHTML = "";
+      if (!filtered.length) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = lang === "tr" ? "Uygulama bulunamadı" : "No apps found";
+        select.appendChild(opt);
+        return;
+      }
+
+      filtered.forEach(app => {
+        const opt = document.createElement("option");
+        opt.value = app.packageName;
+        opt.dataset.label = app.label;
+        opt.textContent = `${app.label} (${app.packageName})`;
+        select.appendChild(opt);
+      });
+    };
+
+    const loadInstalledApps = () => {
+      if (window.AndroidBridge && typeof window.AndroidBridge.getInstalledApps === "function") {
+        try {
+          const raw = window.AndroidBridge.getInstalledApps();
+          installedApps = JSON.parse(raw || "[]");
+          renderAppSelect();
+          log(lang === "tr" ? `${installedApps.length} uygulama yüklendi.` : `${installedApps.length} apps loaded.`);
+          return;
+        } catch (e) {
+          log("Uygulama listesi okunamadı: " + e.message);
+        }
+      }
+      installedApps = [
+        { packageName: "com.tencent.ig", label: "PUBG MOBILE" },
+        { packageName: "com.android.chrome", label: "Chrome" }
+      ];
+      renderAppSelect();
+    };
+
+    const applyDimsToApp = (profile, shouldLaunch) => {
+      if (profile.w && profile.h) {
+        applyResolution(profile.w, profile.h, profile.dpi || null, true);
+      } else if (profile.dpi) {
+        sendCmd(`wm density ${profile.dpi}`);
+      }
+      if (shouldLaunch && profile.packageName) {
+        log((lang === "tr" ? "Açılıyor: " : "Launching: ") + profile.label);
+        if (window.AndroidBridge && typeof window.AndroidBridge.launchApp === "function") {
+          window.AndroidBridge.launchApp(profile.packageName);
+        }
+      }
+    };
+
+    const renderSavedAppProfiles = () => {
+      const box = document.getElementById("savedAppProfilesGrid");
+      box.innerHTML = "";
+      savedAppProfiles.forEach((p, idx) => {
+        const card = document.createElement("div");
+        card.className = "preset";
+        card.innerHTML = `
+          <strong>${p.label}</strong>
+          <span>${p.w && p.h ? `${p.w}×${p.h}` : "Varsayılan"}${p.dpi ? ` · ${p.dpi} DPI` : ""}</span>
+          <button type="button" class="del-btn" aria-label="Sil">✕</button>
+        `;
+        card.onclick = () => {
+          document.getElementById("wInput").value = p.w || "";
+          document.getElementById("hInput").value = p.h || "";
+          document.getElementById("dpiInput").value = p.dpi || "";
+          updateRatioPreview();
+          applyDimsToApp(p, true);
+        };
+        card.querySelector(".del-btn").onclick = (e) => {
+          e.stopPropagation();
+          savedAppProfiles.splice(idx, 1);
+          localStorage.setItem(APP_PROFILES_KEY, JSON.stringify(savedAppProfiles));
+          renderSavedAppProfiles();
         };
         box.appendChild(card);
       });
@@ -388,90 +521,5 @@
       document.getElementById("applyCustomBtn").textContent = d.applyCustom;
       document.getElementById("saveCustomBtn").textContent = d.saveCustom;
       document.getElementById("resetBtn").textContent = d.reset;
-      document.getElementById("t_log").textContent = d.log;
-      document.getElementById("t_licTitle").textContent = d.licTitle;
-      document.getElementById("t_licMsg").textContent = d.licMsg;
-      if (!document.getElementById("statusDot").classList.contains("ok")) {
-        document.getElementById("statusText").textContent = d.waiting;
-      }
-      renderPresets();
-      renderSavedCustoms();
-      updateRatioPreview();
-    };
-
-    const applyTheme = () => {
-      document.documentElement.setAttribute("data-theme", theme);
-      applyLang();
-    };
-
-    document.getElementById("langBtn").onclick = () => {
-      lang = lang === "tr" ? "en" : "tr";
-      localStorage.setItem("vs_lang", lang);
-      applyLang();
-    };
-
-    document.getElementById("themeBtn").onclick = () => {
-      theme = theme === "dark" ? "light" : "dark";
-      localStorage.setItem("vs_theme", theme);
-      applyTheme();
-    };
-
-    document.getElementById("connectBtn").onclick = () => {
-      log("Shizuku bağlantısı isteniyor...");
-      if (window.AndroidBridge && typeof window.AndroidBridge.connectShizuku === "function") {
-        window.AndroidBridge.connectShizuku();
-      }
-    };
-
-    document.getElementById("wInput").addEventListener("input", updateRatioPreview);
-    document.getElementById("hInput").addEventListener("input", updateRatioPreview);
-
-    document.getElementById("applyCustomBtn").onclick = () => {
-      const w = document.getElementById("wInput").value.trim();
-      const h = document.getElementById("hInput").value.trim();
-      const dpi = document.getElementById("dpiInput").value.trim();
-      if (!w || !h) { log(I18N[lang].missingDims); return; }
-      activePreset = "custom";
-      renderPresets();
-      runNative(`wm size ${w}x${h}`);
-      if (dpi) runNative(`wm density ${dpi}`);
-    };
-
-    document.getElementById("saveCustomBtn").onclick = () => {
-      const w = document.getElementById("wInput").value.trim();
-      const h = document.getElementById("hInput").value.trim();
-      const dpi = document.getElementById("dpiInput").value.trim();
-      if (!w || !h) { log(I18N[lang].missingDims); return; }
-      savedCustoms.unshift({ w, h, dpi });
-      savedCustoms = savedCustoms.slice(0, 6);
-      localStorage.setItem(CUSTOM_KEY, JSON.stringify(savedCustoms));
-      renderSavedCustoms();
-      log(I18N[lang].savedProfile + `${w}x${h}`);
-    };
-
-    document.getElementById("resetBtn").onclick = () => {
-      activePreset = null;
-      renderPresets();
-      runNative("wm size reset && wm density reset");
-    };
-
-    window.onShizukuStatus = (connected, msg) => {
-      const dot = document.getElementById("statusDot");
-      const txt = document.getElementById("statusText");
-      dot.className = "dot " + (connected ? "ok" : "err");
-      txt.textContent = msg || (connected ? I18N[lang].connected : I18N[lang].waiting);
-      log(txt.textContent);
-    };
-
-    window.onLicenseStatus = (active, msg) => {
-      isLicensed = Boolean(active);
-      document.getElementById("appRoot").classList.toggle("locked-ui", !isLicensed);
-      const banner = document.getElementById("licenseBanner");
-      banner.classList.toggle("show", !isLicensed);
-      if (msg) document.getElementById("t_licMsg").textContent = msg;
-    };
-
-    applyTheme();
-  </script>
-</body>
-</html>
+      document.getElementById("t_apps").textContent = d.apps;
+      document.getElementById("refreshAppsBtn").textContent 
