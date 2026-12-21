@@ -1,122 +1,209 @@
-package com.viewshift.panel
+package com.viewshift.app
 
-import android.content.ComponentName
-import android.content.ServiceConnection
+import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.os.Bundle
-import android.os.IBinder
 import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.appcompat.app.AppCompatActivity
-import rikka.shizuku.IPrivilegedService
 import rikka.shizuku.Shizuku
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
-    private var privilegedService: IPrivilegedService? = null
+    private val ioExecutor = Executors.newSingleThreadExecutor()
     private val shizukuReqCode = 1001
 
-    private val userServiceArgs by lazy {
-        Shizuku.UserServiceArgs(ComponentName(packageName, ShellUserService::class.java.name))
-            .daemon(false)
-            .processNameSuffix("viewshift_service")
-            .debuggable(true)
-            .version(1)
-    }
-
-    private val serviceConnection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
-            privilegedService = IPrivilegedService.Stub.asInterface(service)
-            pushStatus("Shizuku servisi bağlı")
-        }
-
-        override fun onServiceDisconnected(name: ComponentName?) {
-            privilegedService = null
-            pushStatus("Servis bağlantısı kesildi")
+    private val permissionListener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
+        if (requestCode == shizukuReqCode) {
+            val granted = grantResult == PackageManager.PERMISSION_GRANTED
+            pushStatus(granted, if (granted) "Shizuku bağlı" else "İzin reddedildi")
         }
     }
 
     private val binderReceivedListener = Shizuku.OnBinderReceivedListener {
-        checkAndBindShizuku()
+        checkAndSyncShizuku(requestIfNeeded = false)
     }
 
-    private val permissionResultListener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
-        if (requestCode == shizukuReqCode && grantResult == PackageManager.PERMISSION_GRANTED) {
-            bindServiceSafe()
-        } else {
-            pushStatus("Shizuku izni verilmedi")
-        }
+    private val binderDeadListener = Shizuku.OnBinderDeadListener {
+        pushStatus(false, "Shizuku servisi kapandı")
     }
 
+    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        Shizuku.addRequestPermissionResultListener(permissionListener)
+        Shizuku.addBinderReceivedListenerSticky(binderReceivedListener)
+        Shizuku.addBinderDeadListener(binderDeadListener)
 
         webView = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
-            webViewClient = WebViewClient()
-            addJavascriptInterface(ShizukuBridge(), "AndroidBridge")
+            settings.cacheMode = WebSettings.LOAD_DEFAULT
+            settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+            webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    super.onPageFinished(view, url)
+                    checkAndSyncShizuku(requestIfNeeded = false)
+                    pushLicense(true, "Aktif")
+                }
+            }
+            webChromeClient = WebChromeClient()
+            addJavascriptInterface(AndroidBridge(), "AndroidBridge")
             loadUrl("file:///android_asset/index.html")
         }
-        setContentView(webView)
 
-        Shizuku.addBinderReceivedListenerSticky(binderReceivedListener)
-        Shizuku.addRequestPermissionResultListener(permissionResultListener)
+        setContentView(webView)
     }
 
-    private fun checkAndBindShizuku() {
+    override fun onResume() {
+        super.onResume()
+        checkAndSyncShizuku(requestIfNeeded = false)
+    }
+
+    override fun onDestroy() {
+        Shizuku.removeRequestPermissionResultListener(permissionListener)
+        Shizuku.removeBinderReceivedListener(binderReceivedListener)
+        Shizuku.removeBinderDeadListener(binderDeadListener)
+        ioExecutor.shutdownNow()
+        super.onDestroy()
+    }
+
+    private fun checkAndSyncShizuku(requestIfNeeded: Boolean) {
         if (!Shizuku.pingBinder()) {
-            pushStatus("Shizuku aktif değil")
+            pushStatus(false, "Shizuku çalışmıyor")
             return
         }
-        if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
-            bindServiceSafe()
-        } else {
+        if (Shizuku.isPreV23()) {
+            pushStatus(true, "Shizuku bağlı")
+            return
+        }
+        val granted = Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            pushStatus(true, "Shizuku bağlı")
+        } else if (requestIfNeeded) {
             Shizuku.requestPermission(shizukuReqCode)
+            pushStatus(false, "İzin bekleniyor")
+        } else {
+            pushStatus(false, "İzin gerekli")
         }
     }
 
-    private fun bindServiceSafe() {
-        try {
-            Shizuku.bindUserService(userServiceArgs, serviceConnection)
-            pushStatus("İzin tamam, servis bağlanıyor...")
-        } catch (e: Exception) {
-            pushStatus("Bağlantı hatası: ${e.message}")
-        }
-    }
-
-    private fun pushStatus(message: String) {
+    private fun pushStatus(connected: Boolean, message: String) {
         val safe = message.replace("'", "\\'")
         runOnUiThread {
-            webView.evaluateJavascript("window.onShizukuStatus && window.onShizukuStatus('$safe');", null)
+            if (::webView.isInitialized) {
+                webView.evaluateJavascript("window.onShizukuStatus($connected, '$safe');", null)
+            }
         }
     }
 
-    inner class ShizukuBridge {
+    private fun pushLicense(active: Boolean, message: String) {
+        val safe = message.replace("'", "\\'")
+        runOnUiThread {
+            if (::webView.isInitialized) {
+                webView.evaluateJavascript("window.onLicenseStatus($active, '$safe');", null)
+            }
+        }
+    }
+
+    private fun execShizukuShell(command: String) {
+        ioExecutor.execute {
+            if (!Shizuku.pingBinder()) {
+                pushStatus(false, "Binder bağlı değil")
+                return@execute
+            }
+            if (!Shizuku.isPreV23() && Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+                pushStatus(false, "İzin yok")
+                return@execute
+            }
+
+            try {
+                val method = Shizuku::class.java.getDeclaredMethod(
+                    "newProcess",
+                    Array<String>::class.java,
+                    Array<String>::class.java,
+                    String::class.java
+                )
+                method.isAccessible = true
+                val process = method.invoke(
+                    null,
+                    arrayOf("sh", "-c", command),
+                    null,
+                    null
+                ) as Process
+
+                val out = BufferedReader(InputStreamReader(process.inputStream)).readText().trim()
+                val err = BufferedReader(InputStreamReader(process.errorStream)).readText().trim()
+                val exit = process.waitFor()
+
+                val summary = when {
+                    err.isNotEmpty() -> "Hata ($exit): $err"
+                    out.isNotEmpty() -> "OK: $out"
+                    else -> "OK ($exit): $command"
+                }
+                pushStatus(true, summary)
+            } catch (e: Exception) {
+                pushStatus(false, "Shell hatası: ${e.message ?: "bilinmeyen"}")
+            }
+        }
+    }
+
+    inner class AndroidBridge {
+
         @JavascriptInterface
-        fun connect() {
-            runOnUiThread { checkAndBindShizuku() }
+        fun connectShizuku() {
+            runOnUiThread {
+                checkAndSyncShizuku(requestIfNeeded = true)
+            }
+        }
+
+        @JavascriptInterface
+        fun requestShizukuPermission() {
+            connectShizuku()
+        }
+
+        @JavascriptInterface
+        fun checkShizukuStatus() {
+            runOnUiThread {
+                checkAndSyncShizuku(requestIfNeeded = false)
+            }
         }
 
         @JavascriptInterface
         fun runCommand(cmd: String) {
-            val svc = privilegedService
-            if (svc == null) {
-                pushStatus("Önce Shizuku servisine bağlan")
-                return
-            }
-            Thread {
-                val result = svc.execCommand(cmd)
-                pushStatus(if (result.isBlank()) "Komut gönderildi" else result)
-            }.start()
-        }
-    }
+            val trimmed = cmd.trim()
+            if (trimmed.isEmpty()) return
 
-    override fun onDestroy() {
-        Shizuku.removeBinderReceivedListener(binderReceivedListener)
-        Shizuku.removeRequestPermissionResultListener(permissionResultListener)
-        super.onDestroy()
+            // Çift wm çağrısında density sıfırlama ile boyut değişimini tek akışta sıraya al
+            val normalized = if (trimmed.startsWith("wm size ") && !trimmed.contains("reset")) {
+                "wm density reset && $trimmed"
+            } else {
+                trimmed
+            }
+            execShizukuShell(normalized)
+        }
+
+        @JavascriptInterface
+        fun execShell(cmd: String) = runCommand(cmd)
+
+        @JavascriptInterface
+        fun launchApp(packageName: String) {
+            runOnUiThread {
+                val intent = packageManager.getLaunchIntentForPackage(packageName)
+                if (intent != null) {
+                    startActivity(intent)
+                } else {
+                    pushStatus(false, "Uygulama bulunamadı: $packageName")
+                }
+            }
+        }
     }
 }
