@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ViewShift Shizuku</title>
+  <style>
+    :root {
+      --bg: #0c0d10;
+      --card: #16181e;
+      --accent: #f2c94c;
+      --accent-soft: #f5d8c8;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: #2a2e39;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      padding: 18px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .title { font-size: 22px; font-weight: 800; }
+    .badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--accent);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .ratio-btn {
+      padding: 12px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #101217;
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ratio-btn.active {
+      border-color: var(--accent);
+      background: rgba(242, 201, 76, 0.14);
+      color: var(--accent);
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    button.action {
+      flex: 1;
+      padding: 14px;
+      border: 0;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    #btnConnect { background: var(--accent); color: #111; }
+    #btnApply { background: var(--accent-soft); color: #111; }
+    #btnReset { background: #262a34; color: var(--text); }
+    .log {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #090a0d;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: #d1d5db;
+      min-height: 54px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <div class="title">ViewShift</div>
+    <div id="statusBadge" class="badge">Shizuku bekleniyor</div>
+  </div>
+
+  <div class="card">
+    <div>Ekran Oranı</div>
+    <div class="grid" id="ratioGrid">
+      <button class="ratio-btn" data-ratio="16:10">16:10</button>
+      <button class="ratio-btn" data-ratio="4:3">4:3</button>
+      <button class="ratio-btn active" data-ratio="3:2">3:2</button>
+      <button class="ratio-btn" data-ratio="16:9">16:9</button>
+      <button class="ratio-btn" data-ratio="2:1">2:1</button>
+      <button class="ratio-btn" data-ratio="custom">Kustom</button>
+    </div>
+
+    <div class="row">
+      <button id="btnConnect" class="action" onclick="baglanShizuku()">Bağlan</button>
+      <button id="btnApply" class="action" onclick="uygulaOran()">Uygula</button>
+      <button id="btnReset" class="action" onclick="sifirla()">Sıfırla</button>
+    </div>
+
+    <div id="logBox" class="log">Hazır. Önce Shizuku'yu açıp Bağlan'a bas.</div>
+  </div>
+
+  <script>
+    let selectedRatio = "3:2";
+
+    document.querySelectorAll(".ratio-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".ratio-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedRatio = btn.dataset.ratio;
+        yazLog("Seçilen oran: " + selectedRatio);
+      });
+    });
+
+    function yazLog(msg) {
+      document.getElementById("logBox").textContent = msg;
+    }
+
+    function baglanShizuku() {
+      if (window.AndroidBridge && typeof window.AndroidBridge.connect === "function") {
+        yazLog("Shizuku bağlantısı isteniyor...");
+        window.AndroidBridge.connect();
+      } else {
+        yazLog("AndroidBridge bulunamadı (tarayıcı önizlemesi).");
+      }
+    }
+
+    function oranToSize(ratio) {
+      const h = 1080;
+      const map = {
+        "16:10": Math.round(h * 1.6),
+        "4:3": Math.round(h * (4 / 3)),
+        "3:2": Math.round(h * 1.5),
+        "16:9": 1920,
+        "2:1": 2160,
+        "custom": 1800
+      };
+      return (map[ratio] || 1620) + "x" + h;
+    }
+
+    function uygulaOran() {
+      const size = oranToSize(selectedRatio);
+      const cmd = "wm size " + size;
+      if (window.AndroidBridge && typeof window.AndroidBridge.runCommand === "function") {
+        yazLog("Gönderiliyor: " + cmd);
+        window.AndroidBridge.runCommand(cmd);
+      } else {
+        yazLog("Komut (önizleme): " + cmd);
+      }
+    }
+
+    function sifirla() {
+      const cmd = "wm size reset && wm density reset";
+      if (window.AndroidBridge && typeof window.AndroidBridge.runCommand === "function") {
+        yazLog("Sıfırlanıyor...");
+        window.AndroidBridge.runCommand(cmd);
+      } else {
+        yazLog("Komut (önizleme): " + cmd);
+      }
+    }
+
+    // MainActivity.kt bu fonksiyonu çağırır
+    window.onShizukuStatus = function (msg) {
+      document.getElementById("statusBadge").textContent = msg;
+      yazLog(msg);
+    };
+  </script>
+</body>
+</html>
