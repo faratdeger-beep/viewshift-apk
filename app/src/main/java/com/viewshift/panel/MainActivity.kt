@@ -215,13 +215,7 @@ class MainActivity : AppCompatActivity() {
         fun runCommand(cmd: String) {
             val trimmed = cmd.trim()
             if (trimmed.isEmpty()) return
-
-            val normalized = if (trimmed.startsWith("wm size ") && !trimmed.contains("reset")) {
-                "wm density reset && $trimmed"
-            } else {
-                trimmed
-            }
-            execShizukuShell(normalized)
+            execShizukuShell(trimmed)
         }
 
         @JavascriptInterface
