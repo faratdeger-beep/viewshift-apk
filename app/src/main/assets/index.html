@@ -40,7 +40,6 @@
       background: var(--bg);
       color: var(--text);
       padding: 16px 14px 28px;
-      transition: background 0.2s ease, color 0.2s ease;
     }
 
     .app { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
@@ -51,10 +50,10 @@
       padding: 14px 16px;
     }
 
-    .brand h1 { margin: 0; font-size: 18px; letter-spacing: -0.2px; }
+    .brand h1 { margin: 0; font-size: 18px; }
     .brand p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
 
-    .controls-row { display: flex; gap: 8px; align-items: center; }
+    .controls-row { display: flex; gap: 8px; }
 
     .pill-btn {
       border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
@@ -67,16 +66,6 @@
       padding: 16px; display: flex; flex-direction: column; gap: 12px;
     }
 
-    .license-banner {
-      display: none; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 12px 14px; border-radius: 14px;
-      background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.35);
-      font-size: 12.5px;
-    }
-    .license-banner.show { display: flex; }
-    .license-banner strong { display: block; font-size: 13px; color: #FCA5A5; }
-    .license-banner span { color: var(--muted); }
-
     .status-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .badge {
       display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600;
@@ -86,14 +75,17 @@
     .dot.ok { background: var(--ok); }
     .dot.err { background: var(--danger); }
 
+    .section-title {
+      margin: 0; font-size: 13px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.6px;
+    }
+
     .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 
     .preset {
       position: relative; border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
       border-radius: 14px; padding: 12px 10px; text-align: left; cursor: pointer;
-      transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
     }
-    .preset:active { transform: scale(0.98); }
     .preset.active { border-color: var(--accent); background: var(--accent-soft); }
     .preset strong { display: block; font-size: 14px; padding-right: 14px; }
     .preset span { font-size: 11px; color: var(--muted); }
@@ -103,22 +95,14 @@
       color: var(--muted); font-size: 13px; cursor: pointer; padding: 2px 5px;
     }
 
-    .section-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .section-title {
-      margin: 0; font-size: 13px; font-weight: 700; color: var(--muted);
-      text-transform: uppercase; letter-spacing: 0.6px;
-    }
-
     .inputs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
     .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 5px; }
-    .field input, .field select {
+    .field input {
       width: 100%; border-radius: 12px; border: 1px solid var(--border);
       background: var(--surface-2); color: var(--text); padding: 10px 11px; font-size: 14px;
     }
 
     .actions { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; }
-    .actions-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-
     .btn-primary {
       border: none; border-radius: 14px; padding: 13px 14px; font-size: 13.5px; font-weight: 700;
       background: var(--accent); color: var(--accent-ink); cursor: pointer;
@@ -128,14 +112,6 @@
       font-weight: 600; background: var(--surface-2); color: var(--danger); cursor: pointer;
     }
 
-    .locked-ui .preset,
-    .locked-ui .btn-primary,
-    .locked-ui #saveCustomBtn,
-    .locked-ui #saveAppProfileBtn {
-      opacity: 0.45;
-      pointer-events: none;
-    }
-
     .log {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;
       background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
@@ -143,27 +119,20 @@
       white-space: pre-wrap;
     }
 
-    .footer { text-align: center; font-size: 12px; color: var(--muted); padding-top: 4px; }
-    .footer strong { color: var(--accent); font-weight: 700; }
+    .footer { text-align: center; font-size: 12px; color: var(--muted); }
+    .footer strong { color: var(--accent); }
   </style>
 </head>
 <body>
-  <div class="app" id="appRoot">
+  <div class="app">
     <div class="topbar">
       <div class="brand">
         <h1 id="t_title">ViewShift Panel</h1>
-        <p id="t_sub">Shizuku çözünürlük ve oran kontrolü</p>
+        <p id="t_sub">Shizuku ekran genişletme</p>
       </div>
       <div class="controls-row">
         <button class="pill-btn" id="langBtn" type="button">EN</button>
         <button class="pill-btn" id="themeBtn" type="button">Açık</button>
-      </div>
-    </div>
-
-    <div class="license-banner" id="licenseBanner">
-      <div>
-        <strong id="t_licTitle">Lisans Gerekli</strong>
-        <span id="t_licMsg">Komutlar kilitli. Aktif üyelik anahtarı bekleniyor.</span>
       </div>
     </div>
 
@@ -181,7 +150,7 @@
     </div>
 
     <div class="card">
-      <div class="section-header">
+      <div class="status-line">
         <p class="section-title" id="t_custom">Özel</p>
         <span class="badge" id="ratioPreview">Oran: -</span>
       </div>
@@ -193,46 +162,21 @@
         </div>
         <div class="field">
           <label id="t_h" for="hInput">Yükseklik</label>
-          <input id="hInput" type="number" inputmode="numeric" placeholder="2400" />
+          <input id="hInput" type="number" inputmode="numeric" placeholder="1440" />
         </div>
         <div class="field">
           <label id="t_dpi" for="dpiInput">DPI</label>
-          <input id="dpiInput" type="number" inputmode="numeric" placeholder="420" />
+          <input id="dpiInput" type="number" inputmode="numeric" placeholder="boş = sıfırla" />
         </div>
       </div>
 
       <div class="actions">
-        <button class="btn-primary" id="applyCustomBtn" type="button">Özel Uygula</button>
-        <button class="pill-btn" id="saveCustomBtn" type="button">Profil Kaydet</button>
+        <button class="btn-primary" id="applyCustomBtn" type="button">Uygula</button>
+        <button class="pill-btn" id="saveCustomBtn" type="button">Kaydet</button>
         <button class="btn-reset" id="resetBtn" type="button">Sıfırla</button>
       </div>
 
-      <div class="grid" id="savedCustomGrid"></div>
-    </div>
-
-    <div class="card">
-      <div class="section-header">
-        <p class="section-title" id="t_apps">Uygulama Seç</p>
-        <button class="pill-btn" id="refreshAppsBtn" type="button">Yenile</button>
-      </div>
-
-      <div class="field">
-        <input id="appSearchInput" type="text" placeholder="Uygulama ara (ör. PUBG, Chrome)..." />
-      </div>
-
-      <div class="field">
-        <label id="t_appSelectLabel" for="appSelect">Hedef Uygulama</label>
-        <select id="appSelect">
-          <option value="">Uygulamalar yükleniyor...</option>
-        </select>
-      </div>
-
-      <div class="actions-2">
-        <button class="pill-btn" id="saveAppProfileBtn" type="button">Uygulama Profili Kaydet</button>
-        <button class="btn-primary" id="launchAppApplyBtn" type="button">Aç + Uygula</button>
-      </div>
-
-      <div class="grid" id="savedAppProfilesGrid"></div>
+      <div class="grid" id="savedGrid"></div>
     </div>
 
     <div class="card">
@@ -246,122 +190,59 @@
   <script>
     const I18N = {
       tr: {
-        title: "ViewShift Panel",
-        sub: "Shizuku çözünürlük ve oran kontrolü",
-        themeLight: "Açık",
-        themeDark: "Koyu",
-        connect: "Bağlan",
-        waiting: "Shizuku bekleniyor",
-        connected: "Shizuku bağlı",
-        presets: "Hazır Oranlar",
-        custom: "Özel",
-        ratio: "Oran",
-        w: "Genişlik",
-        h: "Yükseklik",
-        dpi: "DPI",
-        applyCustom: "Özel Uygula",
-        saveCustom: "Profil Kaydet",
-        reset: "Sıfırla",
-        apps: "Uygulama Seç",
-        refresh: "Yenile",
-        searchPlaceholder: "Uygulama ara (ör. PUBG, Chrome)...",
-        appSelectLabel: "Hedef Uygulama",
-        saveAppProfile: "Uygulama Profili Kaydet",
-        launchApply: "Aç + Uygula",
-        log: "Kayıt",
-        missingDims: "Genişlik ve yükseklik gir.",
-        savedProfile: "Profil kaydedildi: ",
-        sent: "Komut gönderildi: ",
-        licTitle: "Lisans Gerekli",
-        licMsg: "Komutlar kilitli. Aktif üyelik anahtarı bekleniyor."
+        title: "ViewShift Panel", sub: "Shizuku ekran genişletme",
+        themeLight: "Açık", themeDark: "Koyu", connect: "Bağlan",
+        waiting: "Shizuku bekleniyor", connected: "Shizuku bağlı",
+        presets: "Hazır Oranlar", custom: "Özel", ratio: "Oran",
+        w: "Genişlik", h: "Yükseklik", dpi: "DPI",
+        apply: "Uygula", save: "Kaydet", reset: "Sıfırla", log: "Kayıt",
+        missing: "Genişlik ve yükseklik gir.", sent: "Komut: "
       },
       en: {
-        title: "ViewShift Panel",
-        sub: "Shizuku resolution & aspect control",
-        themeLight: "Light",
-        themeDark: "Dark",
-        connect: "Connect",
-        waiting: "Waiting for Shizuku",
-        connected: "Shizuku connected",
-        presets: "Presets",
-        custom: "Custom",
-        ratio: "Ratio",
-        w: "Width",
-        h: "Height",
-        dpi: "DPI",
-        applyCustom: "Apply Custom",
-        saveCustom: "Save Profile",
-        reset: "Reset",
-        apps: "Select App",
-        refresh: "Refresh",
-        searchPlaceholder: "Search app (e.g. PUBG, Chrome)...",
-        appSelectLabel: "Target App",
-        saveAppProfile: "Save App Profile",
-        launchApply: "Launch + Apply",
-        log: "Log",
-        missingDims: "Enter width and height.",
-        savedProfile: "Saved profile: ",
-        sent: "Command sent: ",
-        licTitle: "License Required",
-        licMsg: "Commands locked. Active membership key required."
+        title: "ViewShift Panel", sub: "Shizuku screen scaling",
+        themeLight: "Light", themeDark: "Dark", connect: "Connect",
+        waiting: "Waiting for Shizuku", connected: "Shizuku connected",
+        presets: "Presets", custom: "Custom", ratio: "Ratio",
+        w: "Width", h: "Height", dpi: "DPI",
+        apply: "Apply", save: "Save", reset: "Reset", log: "Log",
+        missing: "Enter width and height.", sent: "Command: "
       }
     };
 
     const PRESETS = [
-      { id: "ipad_4_3",    label: "iPad 4:3", sub: "1080×1440 · 320", w: 1080, h: 1440, dpi: 320 },
-      { id: "ipad_hd",     label: "iPad HD",  sub: "1200×1600 · 360", w: 1200, h: 1600, dpi: 360 },
-      { id: "ratio_16_10", label: "16:10",    sub: "1200×1920 · 380", w: 1200, h: 1920, dpi: 380 },
-      { id: "ratio_3_2",   label: "3:2",      sub: "1080×1620 · 360", w: 1080, h: 1620, dpi: 360 },
-      { id: "max_fov",     label: "Max 1:1",  sub: "1080×1080 · 280", w: 1080, h: 1080, dpi: 280 },
-      { id: "custom",      label: null,       sub: "wm size / dpi",   w: null, h: null, dpi: null }
+      { id: "ipad_4_3",    label: "iPad 4:3", sub: "1080×1440", w: 1080, h: 1440, dpi: null },
+      { id: "ipad_hd",     label: "iPad HD",  sub: "1200×1600", w: 1200, h: 1600, dpi: null },
+      { id: "ratio_16_10", label: "16:10",    sub: "1200×1920", w: 1200, h: 1920, dpi: null },
+      { id: "ratio_3_2",   label: "3:2",      sub: "1080×1620", w: 1080, h: 1620, dpi: null },
+      { id: "max_fov",     label: "Max 1:1",  sub: "1080×1080", w: 1080, h: 1080, dpi: null },
+      { id: "custom",      label: null,       sub: "wm size",   w: null, h: null, dpi: null }
     ];
 
-    const CUSTOM_KEY = "vs_custom_resolutions";
-    const APP_PROFILES_KEY = "vs_app_profiles";
-
+    const STORAGE_KEY = "vs_profiles_v1";
     let lang = localStorage.getItem("vs_lang") || "tr";
     let theme = localStorage.getItem("vs_theme") || "dark";
     let activePreset = null;
-    let isLicensed = true;
-    let savedCustoms = JSON.parse(localStorage.getItem(CUSTOM_KEY) || "[]");
-    let savedAppProfiles = JSON.parse(localStorage.getItem(APP_PROFILES_KEY) || "[]");
-    let installedApps = [];
-
-    const bridge = () => window.AndroidBridge || null;
-
-    const callBridge = (names, ...args) => {
-      const b = bridge();
-      if (!b) return { ok: false, value: null };
-      for (const name of names) {
-        if (typeof b[name] === "function") {
-          return { ok: true, value: b[name](...args) };
-        }
-      }
-      return { ok: false, value: null };
-    };
+    let profiles = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
 
     const log = (msg) => {
       const box = document.getElementById("logBox");
-      const time = new Date().toLocaleTimeString();
-      box.textContent = `[${time}] ${msg}\n` + box.textContent;
+      box.textContent = `[${new Date().toLocaleTimeString()}] ${msg}\n` + box.textContent;
     };
 
-    const sendCmd = (cmd) => {
-      if (!isLicensed && !cmd.includes("reset")) {
-        log(I18N[lang].licMsg);
-        return;
-      }
+    const runCmd = (cmd) => {
       log(I18N[lang].sent + cmd);
-      callBridge(["runCommand", "execShell", "executeCommand"], cmd);
+      if (window.AndroidBridge && typeof window.AndroidBridge.runCommand === "function") {
+        window.AndroidBridge.runCommand(cmd);
+      }
     };
 
-    const applyResolution = (w, h, dpi, keepNativeDensity = true) => {
-      if (keepNativeDensity && !dpi) {
-        sendCmd("wm density reset");
-      }
-      sendCmd(`wm size ${w}x${h}`);
+    const applySize = (w, h, dpi) => {
       if (dpi) {
-        sendCmd(`wm density ${dpi}`);
+        runCmd(`wm size ${w}x${h}`);
+        runCmd(`wm density ${dpi}`);
+      } else {
+        runCmd("wm density reset");
+        runCmd(`wm size ${w}x${h}`);
       }
     };
 
@@ -374,7 +255,7 @@
       return (rw > 40 || rh > 40) ? (a / b).toFixed(2) : `${rw}:${rh}`;
     };
 
-    const updateRatioPreview = () => {
+    const updateRatio = () => {
       const w = document.getElementById("wInput").value.trim();
       const h = document.getElementById("hInput").value.trim();
       document.getElementById("ratioPreview").textContent = `${I18N[lang].ratio}: ${calcRatio(w, h)}`;
@@ -387,8 +268,7 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "preset" + (activePreset === p.id ? " active" : "");
-        const title = p.label ?? I18N[lang].custom;
-        btn.innerHTML = `<strong>${title}</strong><span>${p.sub}</span>`;
+        btn.innerHTML = `<strong>${p.label ?? I18N[lang].custom}</strong><span>${p.sub}</span>`;
         btn.onclick = () => {
           activePreset = p.id;
           renderPresets();
@@ -396,127 +276,44 @@
             document.getElementById("wInput").focus();
             return;
           }
-          applyResolution(p.w, p.h, p.dpi, true);
+          applySize(p.w, p.h, p.dpi);
         };
         grid.appendChild(btn);
       });
     };
 
-    const renderSavedCustoms = () => {
-      const box = document.getElementById("savedCustomGrid");
-      box.innerHTML = "";
-      savedCustoms.forEach((item, idx) => {
+    const renderProfiles = () => {
+      const grid = document.getElementById("savedGrid");
+      grid.innerHTML = "";
+      profiles.forEach((item, idx) => {
         const card = document.createElement("div");
         card.className = "preset";
         card.innerHTML = `
           <strong>${item.w}×${item.h}</strong>
-          <span>${item.dpi ? item.dpi + " DPI · " : ""}${calcRatio(item.w, item.h)}</span>
-          <button type="button" class="del-btn" aria-label="Sil">✕</button>
+          <span>${item.dpi ? item.dpi + " DPI" : calcRatio(item.w, item.h)}</span>
+          <button type="button" class="del-btn">✕</button>
         `;
         card.onclick = () => {
           document.getElementById("wInput").value = item.w;
           document.getElementById("hInput").value = item.h;
           document.getElementById("dpiInput").value = item.dpi || "";
-          updateRatioPreview();
-          applyResolution(item.w, item.h, item.dpi || null, true);
+          updateRatio();
+          applySize(item.w, item.h, item.dpi || null);
         };
         card.querySelector(".del-btn").onclick = (e) => {
           e.stopPropagation();
-          savedCustoms.splice(idx, 1);
-          localStorage.setItem(CUSTOM_KEY, JSON.stringify(savedCustoms));
-          renderSavedCustoms();
+          profiles.splice(idx, 1);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles));
+          renderProfiles();
         };
-        box.appendChild(card);
+        grid.appendChild(card);
       });
     };
 
-    const renderAppSelect = () => {
-      const q = (document.getElementById("appSearchInput").value || "").trim().toLowerCase();
-      const select = document.getElementById("appSelect");
-      const filtered = installedApps.filter(a =>
-        a.label.toLowerCase().includes(q) || a.packageName.toLowerCase().includes(q)
-      );
-
-      select.innerHTML = "";
-      if (!filtered.length) {
-        const opt = document.createElement("option");
-        opt.value = "";
-        opt.textContent = lang === "tr" ? "Uygulama bulunamadı" : "No apps found";
-        select.appendChild(opt);
-        return;
-      }
-
-      filtered.forEach(app => {
-        const opt = document.createElement("option");
-        opt.value = app.packageName;
-        opt.dataset.label = app.label;
-        opt.textContent = `${app.label} (${app.packageName})`;
-        select.appendChild(opt);
-      });
-    };
-
-    const loadInstalledApps = () => {
-      const res = callBridge(["getInstalledApps", "listApps"]);
-      if (res.ok && res.value) {
-        try {
-          installedApps = JSON.parse(res.value || "[]");
-          renderAppSelect();
-          log(lang === "tr" ? `${installedApps.length} uygulama yüklendi.` : `${installedApps.length} apps loaded.`);
-          return;
-        } catch (e) {
-          log("Uygulama listesi okunamadı: " + e.message);
-        }
-      }
-      installedApps = [
-        { packageName: "com.tencent.ig", label: "PUBG MOBILE" },
-        { packageName: "com.android.chrome", label: "Chrome" }
-      ];
-      renderAppSelect();
-    };
-
-    const applyDimsToApp = (profile, shouldLaunch) => {
-      if (profile.w && profile.h) {
-        applyResolution(profile.w, profile.h, profile.dpi || null, true);
-      } else if (profile.dpi) {
-        sendCmd(`wm density ${profile.dpi}`);
-      }
-      if (shouldLaunch && profile.packageName) {
-        log((lang === "tr" ? "Açılıyor: " : "Launching: ") + profile.label);
-        callBridge(["launchApp", "openApp"], profile.packageName);
-      }
-    };
-
-    const renderSavedAppProfiles = () => {
-      const box = document.getElementById("savedAppProfilesGrid");
-      box.innerHTML = "";
-      savedAppProfiles.forEach((p, idx) => {
-        const card = document.createElement("div");
-        card.className = "preset";
-        card.innerHTML = `
-          <strong>${p.label}</strong>
-          <span>${p.w && p.h ? `${p.w}×${p.h}` : "Varsayılan"}${p.dpi ? ` · ${p.dpi} DPI` : ""}</span>
-          <button type="button" class="del-btn" aria-label="Sil">✕</button>
-        `;
-        card.onclick = () => {
-          document.getElementById("wInput").value = p.w || "";
-          document.getElementById("hInput").value = p.h || "";
-          document.getElementById("dpiInput").value = p.dpi || "";
-          updateRatioPreview();
-          applyDimsToApp(p, true);
-        };
-        card.querySelector(".del-btn").onclick = (e) => {
-          e.stopPropagation();
-          savedAppProfiles.splice(idx, 1);
-          localStorage.setItem(APP_PROFILES_KEY, JSON.stringify(savedAppProfiles));
-          renderSavedAppProfiles();
-        };
-        box.appendChild(card);
-      });
-    };
-
-    const applyLang = () => {
+    const applyUI = () => {
       const d = I18N[lang];
       document.documentElement.lang = lang;
+      document.documentElement.setAttribute("data-theme", theme);
       document.getElementById("t_title").textContent = d.title;
       document.getElementById("t_sub").textContent = d.sub;
       document.getElementById("langBtn").textContent = lang === "tr" ? "EN" : "TR";
@@ -527,5 +324,85 @@
       document.getElementById("t_w").textContent = d.w;
       document.getElementById("t_h").textContent = d.h;
       document.getElementById("t_dpi").textContent = d.dpi;
-      document.getElementById("applyCustomBtn").textContent = d.applyCustom;
-      document.getElementById("sa
+      document.getElementById("applyCustomBtn").textContent = d.apply;
+      document.getElementById("saveCustomBtn").textContent = d.save;
+      document.getElementById("resetBtn").textContent = d.reset;
+      document.getElementById("t_log").textContent = d.log;
+      if (!document.getElementById("statusDot").classList.contains("ok")) {
+        document.getElementById("statusText").textContent = d.waiting;
+      }
+      renderPresets();
+      renderProfiles();
+      updateRatio();
+    };
+
+    document.getElementById("langBtn").onclick = () => {
+      lang = lang === "tr" ? "en" : "tr";
+      localStorage.setItem("vs_lang", lang);
+      applyUI();
+    };
+
+    document.getElementById("themeBtn").onclick = () => {
+      theme = theme === "dark" ? "light" : "dark";
+      localStorage.setItem("vs_theme", theme);
+      applyUI();
+    };
+
+    document.getElementById("connectBtn").onclick = () => {
+      log("Shizuku bağlantısı isteniyor...");
+      if (window.AndroidBridge && typeof window.AndroidBridge.connectShizuku === "function") {
+        window.AndroidBridge.connectShizuku();
+      }
+    };
+
+    document.getElementById("wInput").addEventListener("input", updateRatio);
+    document.getElementById("hInput").addEventListener("input", updateRatio);
+
+    document.getElementById("applyCustomBtn").onclick = () => {
+      const w = document.getElementById("wInput").value.trim();
+      const h = document.getElementById("hInput").value.trim();
+      const dpi = document.getElementById("dpiInput").value.trim();
+      if (!w || !h) { log(I18N[lang].missing); return; }
+      activePreset = "custom";
+      renderPresets();
+      applySize(w, h, dpi || null);
+    };
+
+    document.getElementById("saveCustomBtn").onclick = () => {
+      const w = document.getElementById("wInput").value.trim();
+      const h = document.getElementById("hInput").value.trim();
+      const dpi = document.getElementById("dpiInput").value.trim();
+      if (!w || !h) { log(I18N[lang].missing); return; }
+      profiles.unshift({ w, h, dpi });
+      profiles = profiles.slice(0, 6);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles));
+      renderProfiles();
+    };
+
+    document.getElementById("resetBtn").onclick = () => {
+      activePreset = null;
+      renderPresets();
+      runCmd("wm size reset");
+      runCmd("wm density reset");
+    };
+
+    window.onShizukuStatus = (connected, msg) => {
+      const dot = document.getElementById("statusDot");
+      const txt = document.getElementById("statusText");
+      const ok = Boolean(connected);
+      dot.className = "dot " + (ok ? "ok" : "err");
+      txt.textContent = msg || (ok ? I18N[lang].connected : I18N[lang].waiting);
+      log(txt.textContent);
+    };
+
+    window.onLicenseStatus = (active) => {
+      document.querySelectorAll(".preset, .btn-primary, #saveCustomBtn").forEach((el) => {
+        el.style.opacity = active ? "1" : "0.45";
+        el.style.pointerEvents = active ? "auto" : "none";
+      });
+    };
+
+    applyUI();
+  </script>
+</body>
+</html>
