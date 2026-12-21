@@ -1,188 +1,346 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>ViewShift Shizuku</title>
   <style>
     :root {
-      --bg: #0c0d10;
-      --card: #16181e;
-      --accent: #f2c94c;
-      --accent-soft: #f5d8c8;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --border: #2a2e39;
+      --accent: #FACC15;
+      --accent-ink: #141204;
+      --accent-soft: rgba(250, 204, 21, 0.14);
+      --bg: #0B0D10;
+      --surface: #14181F;
+      --surface-2: #1C222B;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #F4F6F8;
+      --muted: #9AA4B2;
+      --ok: #22C55E;
+      --warn: #F59E0B;
+      --danger: #EF4444;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+
+    [data-theme="light"] {
+      --accent: #EAB308;
+      --accent-ink: #111827;
+      --accent-soft: rgba(234, 179, 8, 0.18);
+      --bg: #F4F6F9;
+      --surface: #FFFFFF;
+      --surface-2: #EEF2F6;
+      --border: rgba(15, 23, 42, 0.10);
+      --text: #111827;
+      --muted: #5B6472;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
     body {
       margin: 0;
-      padding: 18px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
+      padding: 16px 14px 28px;
+      transition: background 0.2s ease, color 0.2s ease;
     }
-    .top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
+
+    .app { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 14px 16px;
     }
-    .title { font-size: 22px; font-weight: 800; }
-    .badge {
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      font-size: 13px;
-      color: var(--accent);
+
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: -0.2px; }
+    .brand p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+
+    .controls-row { display: flex; gap: 8px; align-items: center; }
+
+    .pill-btn {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      border-radius: 12px; padding: 8px 11px; font-size: 12px; font-weight: 600; cursor: pointer;
     }
+    .pill-btn.accent {
+      background: var(--accent); color: var(--accent-ink); border-color: transparent;
+    }
+
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px;
-      margin-bottom: 12px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 16px; display: flex; flex-direction: column; gap: 12px;
     }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-top: 8px;
+
+    .status-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600;
+      padding: 6px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent);
     }
-    .ratio-btn {
-      padding: 12px 8px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: #101217;
-      color: var(--text);
-      font-weight: 700;
-      cursor: pointer;
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+    .dot.ok { background: var(--ok); }
+    .dot.err { background: var(--danger); }
+
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+    .preset {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      border-radius: 14px; padding: 12px 10px; text-align: left; cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
     }
-    .ratio-btn.active {
-      border-color: var(--accent);
-      background: rgba(242, 201, 76, 0.14);
-      color: var(--accent);
+    .preset:active { transform: scale(0.98); }
+    .preset.active { border-color: var(--accent); background: var(--accent-soft); }
+    .preset strong { display: block; font-size: 15px; }
+    .preset span { font-size: 11px; color: var(--muted); }
+
+    .section-title { margin: 0; font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+
+    .inputs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 5px; }
+    .field input {
+      width: 100%; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); padding: 10px 11px; font-size: 14px;
     }
-    .row {
-      display: flex;
-      gap: 10px;
-      margin-top: 10px;
+
+    .actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+    .btn-primary {
+      border: none; border-radius: 14px; padding: 13px 16px; font-size: 14px; font-weight: 700;
+      background: var(--accent); color: var(--accent-ink); cursor: pointer;
     }
-    button.action {
-      flex: 1;
-      padding: 14px;
-      border: 0;
-      border-radius: 14px;
-      font-size: 15px;
-      font-weight: 800;
-      cursor: pointer;
+    .btn-reset {
+      border: 1px solid var(--border); border-radius: 14px; padding: 13px 16px; font-size: 14px;
+      font-weight: 600; background: var(--surface-2); color: var(--danger); cursor: pointer;
     }
-    #btnConnect { background: var(--accent); color: #111; }
-    #btnApply { background: var(--accent-soft); color: #111; }
-    #btnReset { background: #262a34; color: var(--text); }
+
     .log {
-      margin-top: 12px;
-      padding: 12px;
-      border-radius: 12px;
-      background: #090a0d;
-      border: 1px solid var(--border);
-      font-size: 13px;
-      color: #d1d5db;
-      min-height: 54px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 11px 12px; max-height: 150px; overflow-y: auto; color: var(--muted);
       white-space: pre-wrap;
     }
+
+    .footer {
+      text-align: center; font-size: 12px; color: var(--muted); padding-top: 4px;
+    }
+    .footer strong { color: var(--accent); font-weight: 700; }
   </style>
 </head>
 <body>
-  <div class="top">
-    <div class="title">ViewShift</div>
-    <div id="statusBadge" class="badge">Shizuku bekleniyor</div>
-  </div>
-
-  <div class="card">
-    <div>Ekran Oranı</div>
-    <div class="grid" id="ratioGrid">
-      <button class="ratio-btn" data-ratio="16:10">16:10</button>
-      <button class="ratio-btn" data-ratio="4:3">4:3</button>
-      <button class="ratio-btn active" data-ratio="3:2">3:2</button>
-      <button class="ratio-btn" data-ratio="16:9">16:9</button>
-      <button class="ratio-btn" data-ratio="2:1">2:1</button>
-      <button class="ratio-btn" data-ratio="custom">Kustom</button>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <h1 id="t_title">ViewShift Panel</h1>
+        <p id="t_sub">Shizuku çözünürlük ve oran kontrolü</p>
+      </div>
+      <div class="controls-row">
+        <button class="pill-btn" id="langBtn" type="button">EN</button>
+        <button class="pill-btn" id="themeBtn" type="button">Açık</button>
+      </div>
     </div>
 
-    <div class="row">
-      <button id="btnConnect" class="action" onclick="baglanShizuku()">Bağlan</button>
-      <button id="btnApply" class="action" onclick="uygulaOran()">Uygula</button>
-      <button id="btnReset" class="action" onclick="sifirla()">Sıfırla</button>
+    <div class="card">
+      <div class="status-line">
+        <div class="badge">
+          <span class="dot" id="statusDot"></span>
+          <span id="statusText">Shizuku bekleniyor</span>
+        </div>
+        <button class="pill-btn accent" id="connectBtn" type="button">Bağlan</button>
+      </div>
+
+      <p class="section-title" id="t_presets">Hazır Oranlar</p>
+      <div class="grid" id="presetGrid"></div>
     </div>
 
-    <div id="logBox" class="log">Hazır. Önce Shizuku'yu açıp Bağlan'a bas.</div>
+    <div class="card">
+      <p class="section-title" id="t_custom">Özel</p>
+      <div class="inputs">
+        <div class="field">
+          <label id="t_w" for="wInput">Genişlik</label>
+          <input id="wInput" type="number" inputmode="numeric" placeholder="1080" />
+        </div>
+        <div class="field">
+          <label id="t_h" for="hInput">Yükseklik</label>
+          <input id="hInput" type="number" inputmode="numeric" placeholder="2400" />
+        </div>
+        <div class="field">
+          <label id="t_dpi" for="dpiInput">DPI</label>
+          <input id="dpiInput" type="number" inputmode="numeric" placeholder="420" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-primary" id="applyCustomBtn" type="button">Özel Uygula</button>
+        <button class="btn-reset" id="resetBtn" type="button">Sıfırla</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="section-title" id="t_log">Kayıt</p>
+      <div class="log" id="logBox">Hazır.</div>
+    </div>
+
+    <div class="footer">Made by <strong>Cheft</strong></div>
   </div>
 
   <script>
-    let selectedRatio = "3:2";
-
-    document.querySelectorAll(".ratio-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".ratio-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        selectedRatio = btn.dataset.ratio;
-        yazLog("Seçilen oran: " + selectedRatio);
-      });
-    });
-
-    function yazLog(msg) {
-      document.getElementById("logBox").textContent = msg;
-    }
-
-    function baglanShizuku() {
-      if (window.AndroidBridge && typeof window.AndroidBridge.connect === "function") {
-        yazLog("Shizuku bağlantısı isteniyor...");
-        window.AndroidBridge.connect();
-      } else {
-        yazLog("AndroidBridge bulunamadı (tarayıcı önizlemesi).");
+    const I18N = {
+      tr: {
+        title: "ViewShift Panel",
+        sub: "Shizuku çözünürlük ve oran kontrolü",
+        themeLight: "Açık",
+        themeDark: "Koyu",
+        connect: "Bağlan",
+        waiting: "Shizuku bekleniyor",
+        connected: "Shizuku bağlı",
+        presets: "Hazır Oranlar",
+        custom: "Özel",
+        w: "Genişlik",
+        h: "Yükseklik",
+        dpi: "DPI",
+        applyCustom: "Özel Uygula",
+        reset: "Sıfırla",
+        log: "Kayıt",
+        missingDims: "Genişlik ve yükseklik gir.",
+        sent: "Komut gönderildi: "
+      },
+      en: {
+        title: "ViewShift Panel",
+        sub: "Shizuku resolution & aspect control",
+        themeLight: "Light",
+        themeDark: "Dark",
+        connect: "Connect",
+        waiting: "Waiting for Shizuku",
+        connected: "Shizuku connected",
+        presets: "Presets",
+        custom: "Custom",
+        w: "Width",
+        h: "Height",
+        dpi: "DPI",
+        applyCustom: "Apply Custom",
+        reset: "Reset",
+        log: "Log",
+        missingDims: "Enter width and height.",
+        sent: "Command sent: "
       }
-    }
-
-    function oranToSize(ratio) {
-      const h = 1080;
-      const map = {
-        "16:10": Math.round(h * 1.6),
-        "4:3": Math.round(h * (4 / 3)),
-        "3:2": Math.round(h * 1.5),
-        "16:9": 1920,
-        "2:1": 2160,
-        "custom": 1800
-      };
-      return (map[ratio] || 1620) + "x" + h;
-    }
-
-    function uygulaOran() {
-      const size = oranToSize(selectedRatio);
-      const cmd = "wm size " + size;
-      if (window.AndroidBridge && typeof window.AndroidBridge.runCommand === "function") {
-        yazLog("Gönderiliyor: " + cmd);
-        window.AndroidBridge.runCommand(cmd);
-      } else {
-        yazLog("Komut (önizleme): " + cmd);
-      }
-    }
-
-    function sifirla() {
-      const cmd = "wm size reset && wm density reset";
-      if (window.AndroidBridge && typeof window.AndroidBridge.runCommand === "function") {
-        yazLog("Sıfırlanıyor...");
-        window.AndroidBridge.runCommand(cmd);
-      } else {
-        yazLog("Komut (önizleme): " + cmd);
-      }
-    }
-
-    // MainActivity.kt bu fonksiyonu çağırır
-    window.onShizukuStatus = function (msg) {
-      document.getElementById("statusBadge").textContent = msg;
-      yazLog(msg);
     };
+
+    const PRESETS = [
+      { id: "16:10", label: "16:10", sub: "1200×1920", cmd: "wm size 1200x1920" },
+      { id: "4:3",   label: "4:3",   sub: "1080×1440", cmd: "wm size 1080x1440" },
+      { id: "3:2",   label: "3:2",   sub: "1080×1620", cmd: "wm size 1080x1620" },
+      { id: "16:9",  label: "16:9",  sub: "1080×1920", cmd: "wm size 1080x1920" },
+      { id: "2:1",   label: "2:1",   sub: "1080×2160", cmd: "wm size 1080x2160" },
+      { id: "custom", label: null,   sub: "wm size / dpi", cmd: null }
+    ];
+
+    let lang = localStorage.getItem("vs_lang") || "tr";
+    let theme = localStorage.getItem("vs_theme") || "dark";
+    let activePreset = null;
+
+    const log = (msg) => {
+      const box = document.getElementById("logBox");
+      const time = new Date().toLocaleTimeString();
+      box.textContent = `[${time}] ${msg}\n` + box.textContent;
+    };
+
+    const runNative = (cmd) => {
+      log(I18N[lang].sent + cmd);
+      if (window.AndroidBridge && typeof window.AndroidBridge.runCommand === "function") {
+        window.AndroidBridge.runCommand(cmd);
+      }
+    };
+
+    const renderPresets = () => {
+      const grid = document.getElementById("presetGrid");
+      grid.innerHTML = "";
+      PRESETS.forEach((p) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "preset" + (activePreset === p.id ? " active" : "");
+        const title = p.label ?? I18N[lang].custom;
+        btn.innerHTML = `<strong>${title}</strong><span>${p.sub}</span>`;
+        btn.onclick = () => {
+          activePreset = p.id;
+          renderPresets();
+          if (p.id === "custom") {
+            document.getElementById("wInput").focus();
+            return;
+          }
+          runNative(p.cmd);
+        };
+        grid.appendChild(btn);
+      });
+    };
+
+    const applyLang = () => {
+      const d = I18N[lang];
+      document.documentElement.lang = lang;
+      document.getElementById("t_title").textContent = d.title;
+      document.getElementById("t_sub").textContent = d.sub;
+      document.getElementById("langBtn").textContent = lang === "tr" ? "EN" : "TR";
+      document.getElementById("themeBtn").textContent = theme === "dark" ? d.themeLight : d.themeDark;
+      document.getElementById("connectBtn").textContent = d.connect;
+      document.getElementById("t_presets").textContent = d.presets;
+      document.getElementById("t_custom").textContent = d.custom;
+      document.getElementById("t_w").textContent = d.w;
+      document.getElementById("t_h").textContent = d.h;
+      document.getElementById("t_dpi").textContent = d.dpi;
+      document.getElementById("applyCustomBtn").textContent = d.applyCustom;
+      document.getElementById("resetBtn").textContent = d.reset;
+      document.getElementById("t_log").textContent = d.log;
+      if (!document.getElementById("statusDot").classList.contains("ok")) {
+        document.getElementById("statusText").textContent = d.waiting;
+      }
+      renderPresets();
+    };
+
+    const applyTheme = () => {
+      document.documentElement.setAttribute("data-theme", theme);
+      applyLang();
+    };
+
+    document.getElementById("langBtn").onclick = () => {
+      lang = lang === "tr" ? "en" : "tr";
+      localStorage.setItem("vs_lang", lang);
+      applyLang();
+    };
+
+    document.getElementById("themeBtn").onclick = () => {
+      theme = theme === "dark" ? "light" : "dark";
+      localStorage.setItem("vs_theme", theme);
+      applyTheme();
+    };
+
+    document.getElementById("connectBtn").onclick = () => {
+      log("Shizuku bağlantısı isteniyor...");
+      if (window.AndroidBridge && typeof window.AndroidBridge.connectShizuku === "function") {
+        window.AndroidBridge.connectShizuku();
+      }
+    };
+
+    document.getElementById("applyCustomBtn").onclick = () => {
+      const w = document.getElementById("wInput").value.trim();
+      const h = document.getElementById("hInput").value.trim();
+      const dpi = document.getElementById("dpiInput").value.trim();
+      if (!w || !h) { log(I18N[lang].missingDims); return; }
+      activePreset = "custom";
+      renderPresets();
+      runNative(`wm size ${w}x${h}`);
+      if (dpi) runNative(`wm density ${dpi}`);
+    };
+
+    document.getElementById("resetBtn").onclick = () => {
+      activePreset = null;
+      renderPresets();
+      runNative("wm size reset && wm density reset");
+    };
+
+    window.onShizukuStatus = (connected, msg) => {
+      const dot = document.getElementById("statusDot");
+      const txt = document.getElementById("statusText");
+      dot.className = "dot " + (connected ? "ok" : "err");
+      txt.textContent = msg || (connected ? I18N[lang].connected : I18N[lang].waiting);
+      log(txt.textContent);
+    };
+
+    applyTheme();
   </script>
 </body>
 </html>
