@@ -2,6 +2,7 @@ package com.viewshift.panel
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.provider.Settings
 import android.webkit.JavascriptInterface
@@ -10,6 +11,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.appcompat.app.AppCompatActivity
+import rikka.shizuku.Shizuku
 import java.io.BufferedReader
 import java.io.File
 import java.io.InputStreamReader
@@ -19,11 +21,32 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
     private val ioExecutor = Executors.newSingleThreadExecutor()
-    private var connectedTarget: String? = null
+    private val shizukuRequestCode = 1001
+
+    private val binderReceivedListener = Shizuku.OnBinderReceivedListener {
+        refreshShizukuState()
+    }
+
+    private val binderDeadListener = Shizuku.OnBinderDeadListener {
+        pushStatus(false, "Shizuku servisi kapalı")
+    }
+
+    private val permissionResultListener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
+        if (requestCode == shizukuRequestCode) {
+            val granted = grantResult == PackageManager.PERMISSION_GRANTED
+            val msg = if (granted) "Shizuku izni verildi" else "Shizuku izni reddedildi"
+            pushStatus(granted, msg)
+            pushLog(msg)
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        Shizuku.addBinderReceivedListenerSticky(binderReceivedListener)
+        Shizuku.addBinderDeadListener(binderDeadListener)
+        Shizuku.addRequestPermissionResultListener(permissionResultListener)
 
         webView = WebView(this).apply {
             settings.javaScriptEnabled = true
@@ -32,7 +55,7 @@ class MainActivity : AppCompatActivity() {
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
-                    pushStatus(false, "Kablosuz ADB bekleniyor")
+                    refreshShizukuState()
                 }
             }
             webChromeClient = WebChromeClient()
@@ -43,27 +66,48 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        Shizuku.removeBinderReceivedListener(binderReceivedListener)
+        Shizuku.removeBinderDeadListener(binderDeadListener)
+        Shizuku.removeRequestPermissionResultListener(permissionResultListener)
         ioExecutor.shutdownNow()
         super.onDestroy()
     }
 
-    private fun findAdbBinary(): String? =
-        listOf("/data/adb/modules/adb/adb", "/system/bin/adb", "/data/local/tmp/adb")
-            .firstOrNull { File(it).canExecute() }
+    private fun refreshShizukuState() {
+        val alive = try {
+            Shizuku.pingBinder()
+        } catch (_: Throwable) {
+            false
+        }
+        if (!alive) {
+            pushStatus(false, "Shizuku bağlı değil")
+            return
+        }
 
-    private fun runProc(cmd: List<String>): Pair<Int, String> {
-        return try {
-            val p = ProcessBuilder(cmd).redirectErrorStream(true).start()
-            val out = BufferedReader(InputStreamReader(p.inputStream)).readText().trim()
-            val code = p.waitFor()
-            code to out
-        } catch (t: Throwable) {
-            -1 to (t.message ?: "İşlem başlatılamadı")
+        val granted = try {
+            Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+        } catch (_: Throwable) {
+            false
+        }
+
+        val uid = try {
+            Shizuku.getUid()
+        } catch (_: Throwable) {
+            -1
+        }
+
+        if (granted) {
+            pushStatus(true, "Shizuku aktif (uid=$uid)")
+        } else {
+            pushStatus(false, "Shizuku izni bekleniyor")
         }
     }
 
     private fun escapeJs(text: String): String =
-        text.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " | ")
+        text.replace("\\", "\\\\")
+            .replace("'", "\\'")
+            .replace("\n", " | ")
+            .replace("\r", "")
 
     private fun pushStatus(ok: Boolean, msg: String) {
         runOnUiThread {
@@ -81,102 +125,103 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    internal fun execShell(command: String) {
+    private fun runRootCommand(command: String) {
         ioExecutor.execute {
-            val adb = findAdbBinary()
-            val target = connectedTarget
-            val (code, out) = when {
-                adb != null && target != null -> runProc(listOf(adb, "-s", target, "shell", command))
-                File("/system/xbin/su").exists() || File("/system/bin/su").exists() ->
-                    runProc(listOf("su", "-c", command))
-                else -> runProc(listOf("sh", "-c", command))
+            try {
+                val suPath = listOf("/system/bin/su", "/system/xbin/su", "/sbin/su")
+                    .firstOrNull { File(it).exists() }
+                if (suPath == null) {
+                    pushLog("su bulunamadı.")
+                    return@execute
+                }
+                val proc = ProcessBuilder(suPath, "-c", command)
+                    .redirectErrorStream(true)
+                    .start()
+                val out = BufferedReader(InputStreamReader(proc.inputStream)).readText().trim()
+                val code = proc.waitFor()
+                pushLog(if (code == 0) "OK: ${out.ifEmpty { "tamamlandı" }}" else "Hata ($code): $out")
+            } catch (t: Throwable) {
+                pushLog("Komut hatası: ${t.message}")
             }
-            pushLog(if (code == 0) "OK ($code): $out" else "Hata ($code): $out")
         }
     }
 
     inner class AndroidBridge {
         @JavascriptInterface
-        fun openWirelessDebugging() {
+        fun openShizukuApp() {
             runOnUiThread {
-                startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
-                pushLog("Geliştirici Seçenekleri açıldı; Kablosuz hata ayıklama'ya gir.")
+                val intent = packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")
+                if (intent != null) {
+                    startActivity(intent)
+                    pushLog("Shizuku açıldı.")
+                } else {
+                    startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+                    pushLog("Shizuku kurulu değil; Geliştirici Seçenekleri açıldı.")
+                }
             }
         }
 
         @JavascriptInterface
-        fun checkAdbStatus() {
-            ioExecutor.execute {
-                val adb = findAdbBinary()
-                if (adb == null) {
-                    pushLog("Cihazda ADB binary bulunamadı (root/su fallback aktif).")
-                    return@execute
+        fun requestShizuku() {
+            runOnUiThread {
+                val alive = try {
+                    Shizuku.pingBinder()
+                } catch (_: Throwable) {
+                    false
                 }
-                val (code, out) = runProc(listOf(adb, "devices"))
-                val ok = code == 0 && out.contains("device")
-                pushStatus(ok, if (ok) "ADB bağlı ($connectedTarget)" else "ADB bağlı değil")
-                pushLog(out)
+                if (!alive) {
+                    pushLog("Önce Shizuku servisini başlat.")
+                    pushStatus(false, "Shizuku bağlı değil")
+                    return@runOnUiThread
+                }
+                val granted = try {
+                    Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+                } catch (_: Throwable) {
+                    false
+                }
+                if (granted) {
+                    refreshShizukuState()
+                    pushLog("Shizuku izni zaten verilmiş.")
+                } else {
+                    Shizuku.requestPermission(shizukuRequestCode)
+                    pushLog("Shizuku izin penceresi istendi.")
+                }
             }
         }
 
         @JavascriptInterface
-        fun pairWirelessAdb(port: String, code: String) {
-            ioExecutor.execute {
-                val adb = findAdbBinary()
-                if (adb == null) {
-                    pushLog("Eşleştirme için cihazda adb binary gerekli (veya adb pair 127.0.0.1:$port $code).")
-                    return@execute
-                }
-                val (rc, out) = runProc(listOf(adb, "pair", "127.0.0.1:$port", code))
-                pushLog("Pair ($rc): $out")
-            }
-        }
-
-        @JavascriptInterface
-        fun connectWirelessAdb(port: String) {
-            ioExecutor.execute {
-                val adb = findAdbBinary()
-                if (adb == null) {
-                    pushLog("Bağlantı için adb binary bulunamadı.")
-                    return@execute
-                }
-                val target = "127.0.0.1:$port"
-                val (rc, out) = runProc(listOf(adb, "connect", target))
-                val ok = rc == 0 && out.contains("connected")
-                if (ok) connectedTarget = target
-                pushStatus(ok, if (ok) "ADB bağlı ($target)" else "Bağlantı başarısız")
-                pushLog("Connect ($rc): $out")
-            }
+        fun checkShizukuStatus() {
+            refreshShizukuState()
         }
 
         @JavascriptInterface
         fun launchWithAspectSplit(packageName: String, ratio: Double) {
-            ioExecutor.execute {
-                val intent = packageManager.getLaunchIntentForPackage(packageName)
-                if (intent == null) {
-                    pushLog("Paket bulunamadı: $packageName")
-                    return@execute
-                }
-                runOnUiThread {
-                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT)
-                    startActivity(intent)
-                }
-                if (ratio > 0) {
-                    execShell("am force-stop $packageName; cmd activity start-activity --windowingMode 3 $packageName")
-                }
-                pushLog("Başlatıldı: $packageName (oran: $ratio)")
+            val intent = packageManager.getLaunchIntentForPackage(packageName)
+            if (intent == null) {
+                pushLog("Paket bulunamadı: $packageName")
+                return
             }
+            runOnUiThread {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT)
+                startActivity(intent)
+            }
+            if (ratio > 0.0) {
+                runRootCommand("cmd activity start-activity --windowingMode 3 $packageName")
+            }
+            pushLog("Başlatıldı: $packageName (oran: $ratio)")
         }
 
         @JavascriptInterface
         fun resetWindowOverride() {
-            execShell("wm size reset; wm density reset")
+            runRootCommand("wm size reset; wm density reset")
         }
 
         @JavascriptInterface
         fun runCommand(cmd: String) {
             val trimmed = cmd.trim()
-            if (trimmed.isNotEmpty()) execShell(trimmed)
+            if (trimmed.isNotEmpty()) {
+                runRootCommand(trimmed)
+            }
         }
     }
 }
