@@ -308,12 +308,12 @@
     };
 
     const PRESETS = [
-      { id: "16:10", label: "16:10", sub: "1200×1920", w: 1200, h: 1920, dpi: null },
-      { id: "4:3",   label: "4:3",   sub: "1080×1440", w: 1080, h: 1440, dpi: null },
-      { id: "3:2",   label: "3:2",   sub: "1080×1620", w: 1080, h: 1620, dpi: null },
-      { id: "16:9",  label: "16:9",  sub: "1080×1920", w: 1080, h: 1920, dpi: null },
-      { id: "2:1",   label: "2:1",   sub: "1080×2160", w: 1080, h: 2160, dpi: null },
-      { id: "custom", label: null,   sub: "wm size / dpi", w: null, h: null, dpi: null }
+      { id: "ipad_4_3",    label: "iPad 4:3", sub: "1080×1440 · 320", w: 1080, h: 1440, dpi: 320 },
+      { id: "ipad_hd",     label: "iPad HD",  sub: "1200×1600 · 360", w: 1200, h: 1600, dpi: 360 },
+      { id: "ratio_16_10", label: "16:10",    sub: "1200×1920 · 380", w: 1200, h: 1920, dpi: 380 },
+      { id: "ratio_3_2",   label: "3:2",      sub: "1080×1620 · 360", w: 1080, h: 1620, dpi: 360 },
+      { id: "max_fov",     label: "Max 1:1",  sub: "1080×1080 · 280", w: 1080, h: 1080, dpi: 280 },
+      { id: "custom",      label: null,       sub: "wm size / dpi",   w: null, h: null, dpi: null }
     ];
 
     const CUSTOM_KEY = "vs_custom_resolutions";
@@ -327,6 +327,19 @@
     let savedAppProfiles = JSON.parse(localStorage.getItem(APP_PROFILES_KEY) || "[]");
     let installedApps = [];
 
+    const bridge = () => window.AndroidBridge || null;
+
+    const callBridge = (names, ...args) => {
+      const b = bridge();
+      if (!b) return { ok: false, value: null };
+      for (const name of names) {
+        if (typeof b[name] === "function") {
+          return { ok: true, value: b[name](...args) };
+        }
+      }
+      return { ok: false, value: null };
+    };
+
     const log = (msg) => {
       const box = document.getElementById("logBox");
       const time = new Date().toLocaleTimeString();
@@ -339,9 +352,7 @@
         return;
       }
       log(I18N[lang].sent + cmd);
-      if (window.AndroidBridge && typeof window.AndroidBridge.runCommand === "function") {
-        window.AndroidBridge.runCommand(cmd);
-      }
+      callBridge(["runCommand", "execShell", "executeCommand"], cmd);
     };
 
     const applyResolution = (w, h, dpi, keepNativeDensity = true) => {
@@ -445,10 +456,10 @@
     };
 
     const loadInstalledApps = () => {
-      if (window.AndroidBridge && typeof window.AndroidBridge.getInstalledApps === "function") {
+      const res = callBridge(["getInstalledApps", "listApps"]);
+      if (res.ok && res.value) {
         try {
-          const raw = window.AndroidBridge.getInstalledApps();
-          installedApps = JSON.parse(raw || "[]");
+          installedApps = JSON.parse(res.value || "[]");
           renderAppSelect();
           log(lang === "tr" ? `${installedApps.length} uygulama yüklendi.` : `${installedApps.length} apps loaded.`);
           return;
@@ -471,9 +482,7 @@
       }
       if (shouldLaunch && profile.packageName) {
         log((lang === "tr" ? "Açılıyor: " : "Launching: ") + profile.label);
-        if (window.AndroidBridge && typeof window.AndroidBridge.launchApp === "function") {
-          window.AndroidBridge.launchApp(profile.packageName);
-        }
+        callBridge(["launchApp", "openApp"], profile.packageName);
       }
     };
 
@@ -519,7 +528,4 @@
       document.getElementById("t_h").textContent = d.h;
       document.getElementById("t_dpi").textContent = d.dpi;
       document.getElementById("applyCustomBtn").textContent = d.applyCustom;
-      document.getElementById("saveCustomBtn").textContent = d.saveCustom;
-      document.getElementById("resetBtn").textContent = d.reset;
-      document.getElementById("t_apps").textContent = d.apps;
-      document.getElementById("refreshAppsBtn").textContent 
+      document.getElementById("sa
