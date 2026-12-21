@@ -120,7 +120,7 @@
     .log {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;
       background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
-      padding: 11px 12px; max-height: 150px; overflow-y: auto; color: var(--muted);
+      padding: 11px 12px; max-height: 160px; overflow-y: auto; color: var(--muted);
       white-space: pre-wrap;
     }
 
@@ -153,7 +153,7 @@
       <p class="section-title" id="t_presets">Basık / Tam Ekran Profilleri</p>
       <div class="grid" id="presetGrid"></div>
       <div class="note" id="t_note">
-        4:3 değerler yanları siyah bırakır. Önce <strong>Basık 1.17×</strong> (1260×2400) dene; cihazın OEM arayüzü kırpma yapıyorsa <strong>Sıfırla</strong> ile dön.
+        Önce <strong>Basık 1.17×</strong> (1260×2400) dene. Kayıt kutusunda <strong>OK</strong> veya <strong>Hata</strong> satırı görünecek; takılırsa <strong>Sıfırla</strong> ile dön.
       </div>
     </div>
 
@@ -205,7 +205,7 @@
         w: "Genişlik", h: "Yükseklik", dpi: "DPI",
         apply: "Uygula", save: "Kaydet", reset: "Sıfırla", log: "Kayıt",
         missing: "Genişlik ve yükseklik gir.", sent: "Komut: ",
-        note: "4:3 değerler yanları siyah bırakır. Önce <strong>Basık 1.17×</strong> (1260×2400) dene; cihazın OEM arayüzü kırpma yapıyorsa <strong>Sıfırla</strong> ile dön."
+        note: "Önce <strong>Basık 1.17×</strong> (1260×2400) dene. Kayıt kutusunda <strong>OK</strong> veya <strong>Hata</strong> satırı görünecek; takılırsa <strong>Sıfırla</strong> ile dön."
       },
       en: {
         title: "ViewShift Panel", sub: "Borderless stretched profiles",
@@ -215,7 +215,7 @@
         w: "Width", h: "Height", dpi: "DPI",
         apply: "Apply", save: "Save", reset: "Reset", log: "Log",
         missing: "Enter width and height.", sent: "Command: ",
-        note: "4:3 causes side bars. Try <strong>Stretch 1.17×</strong> (1260×2400) first; use <strong>Reset</strong> if your OEM skin clips it."
+        note: "Try <strong>Stretch 1.17×</strong> (1260×2400) first. Look for <strong>OK</strong> or <strong>Hata</strong> in Log; use <strong>Reset</strong> if stuck."
       }
     };
 
@@ -228,7 +228,7 @@
       { id: "custom",     label: null,          sub: "wm size",   w: null, h: null, dpi: null }
     ];
 
-    const STORAGE_KEY = "vs_stretch_profiles_v1";
+    const STORAGE_KEY = "vs_stretch_profiles_v2";
     let lang = localStorage.getItem("vs_lang") || "tr";
     let theme = localStorage.getItem("vs_theme") || "dark";
     let activePreset = null;
@@ -243,11 +243,12 @@
       log(I18N[lang].sent + cmd);
       if (window.AndroidBridge && typeof window.AndroidBridge.runCommand === "function") {
         window.AndroidBridge.runCommand(cmd);
+      } else {
+        log("AndroidBridge bulunamadı.");
       }
     };
 
     const applySize = (w, h, dpi) => {
-      runCmd("wm density reset");
       runCmd(`wm size ${w}x${h}`);
       if (dpi) {
         runCmd(`wm density ${dpi}`);
@@ -403,6 +404,10 @@
       dot.className = "dot " + (ok ? "ok" : "err");
       txt.textContent = msg || (ok ? I18N[lang].connected : I18N[lang].waiting);
       log(txt.textContent);
+    };
+
+    window.onCommandLog = (msg) => {
+      log(msg);
     };
 
     window.onLicenseStatus = (active) => {
