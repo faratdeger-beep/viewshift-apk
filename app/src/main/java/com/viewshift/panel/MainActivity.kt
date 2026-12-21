@@ -1,7 +1,8 @@
-package com.viewshift.app
+package com.viewshift.panel
 
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -76,12 +77,14 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    private fun isPreMarshmallow(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.M
+
     private fun checkAndSyncShizuku(requestIfNeeded: Boolean) {
         if (!Shizuku.pingBinder()) {
             pushStatus(false, "Shizuku çalışmıyor")
             return
         }
-        if (Shizuku.isPreV23()) {
+        if (isPreMarshmallow()) {
             pushStatus(true, "Shizuku bağlı")
             return
         }
@@ -97,7 +100,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun pushStatus(connected: Boolean, message: String) {
-        val safe = message.replace("'", "\\'")
+        val safe = message.replace("\\", "\\\\").replace("'", "\\'")
         runOnUiThread {
             if (::webView.isInitialized) {
                 webView.evaluateJavascript("window.onShizukuStatus($connected, '$safe');", null)
@@ -105,8 +108,20 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun pushLog(message: String) {
+        val safe = message.replace("\\", "\\\\").replace("'", "\\'")
+        runOnUiThread {
+            if (::webView.isInitialized) {
+                webView.evaluateJavascript(
+                    "if (typeof window.onCommandLog === 'function') { window.onCommandLog('$safe'); }",
+                    null
+                )
+            }
+        }
+    }
+
     private fun pushLicense(active: Boolean, message: String) {
-        val safe = message.replace("'", "\\'")
+        val safe = message.replace("\\", "\\\\").replace("'", "\\'")
         runOnUiThread {
             if (::webView.isInitialized) {
                 webView.evaluateJavascript("window.onLicenseStatus($active, '$safe');", null)
@@ -118,10 +133,12 @@ class MainActivity : AppCompatActivity() {
         ioExecutor.execute {
             if (!Shizuku.pingBinder()) {
                 pushStatus(false, "Binder bağlı değil")
+                pushLog("Binder bağlı değil")
                 return@execute
             }
-            if (!Shizuku.isPreV23() && Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+            if (!isPreMarshmallow() && Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
                 pushStatus(false, "İzin yok")
+                pushLog("İzin yok")
                 return@execute
             }
 
@@ -149,9 +166,10 @@ class MainActivity : AppCompatActivity() {
                     out.isNotEmpty() -> "OK: $out"
                     else -> "OK ($exit): $command"
                 }
-                pushStatus(true, summary)
+                pushLog(summary)
             } catch (e: Exception) {
-                pushStatus(false, "Shell hatası: ${e.message ?: "bilinmeyen"}")
+                val errMsg = "Shell hatası: ${e.message ?: "bilinmeyen"}"
+                pushLog(errMsg)
             }
         }
     }
@@ -182,7 +200,6 @@ class MainActivity : AppCompatActivity() {
             val trimmed = cmd.trim()
             if (trimmed.isEmpty()) return
 
-            // Çift wm çağrısında density sıfırlama ile boyut değişimini tek akışta sıraya al
             val normalized = if (trimmed.startsWith("wm size ") && !trimmed.contains("reset")) {
                 "wm density reset && $trimmed"
             } else {
@@ -201,7 +218,7 @@ class MainActivity : AppCompatActivity() {
                 if (intent != null) {
                     startActivity(intent)
                 } else {
-                    pushStatus(false, "Uygulama bulunamadı: $packageName")
+                    pushLog("Uygulama bulunamadı: $packageName")
                 }
             }
         }
