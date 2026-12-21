@@ -146,6 +146,17 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun invokeShizukuProcess(cmd: Array<String>): Process {
+        val method = Shizuku::class.java.getDeclaredMethod(
+            "newProcess",
+            Array<String>::class.java,
+            Array<String>::class.java,
+            String::class.java
+        )
+        method.isAccessible = true
+        return method.invoke(null, cmd, null, null) as Process
+    }
+
     private fun execShizukuShell(command: String) {
         ioExecutor.execute {
             if (!Shizuku.pingBinder()) {
@@ -160,21 +171,21 @@ class MainActivity : AppCompatActivity() {
             }
 
             try {
-                val process = ShizukuNewProcessBridge.create(arrayOf("sh", "-c", command))
+                val process = invokeShizukuProcess(arrayOf("sh", "-c", command))
                 val out = BufferedReader(InputStreamReader(process.inputStream)).readText().trim()
                 val err = BufferedReader(InputStreamReader(process.errorStream)).readText().trim()
                 val exit = process.waitFor()
 
                 val summary = when {
-                    exit != 0 && err.isNotEmpty() -> "Hata ($exit):$err"
-                    exit != 0 -> "Hata ($exit):$command"
-                    err.isNotEmpty() -> "Uyarı ($exit):$err"
-                    out.isNotEmpty() -> "OK ($exit):$out"
-                    else -> "OK ($exit):$command"
+                    exit != 0 && err.isNotEmpty() -> "Hata ($exit): $err"
+                    exit != 0 -> "Hata ($exit): $command"
+                    err.isNotEmpty() -> "Uyarı ($exit): $err"
+                    out.isNotEmpty() -> "OK ($exit): $out"
+                    else -> "OK ($exit): $command"
                 }
                 pushLog(summary)
             } catch (e: Throwable) {
-                pushLog("Shell hatası (${e.javaClass.simpleName}):${e.message ?: "erişim reddedildi"}")
+                pushLog("Shell hatası (${e.javaClass.simpleName}): ${e.message ?: "erişim reddedildi"}")
             }
         }
     }
@@ -228,8 +239,4 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
-}
-
-private object ShizukuNewProcessBridge : Shizuku() {
-    fun create(cmd: Array<String>): Process = newProcess(cmd, null, null)
 }
