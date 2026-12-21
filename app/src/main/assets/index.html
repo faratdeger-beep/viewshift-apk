@@ -166,4 +166,295 @@
 
     <div class="card">
       <div class="status-line">
-        <p class="section-title" id="t_custom">
+        <p class="section-title" id="t_custom">Özel</p>
+        <span class="badge" id="ratioPreview">Oran: -</span>
+      </div>
+
+      <div class="inputs">
+        <div class="field">
+          <label id="t_w" for="wInput">Genişlik</label>
+          <input id="wInput" type="number" inputmode="numeric" placeholder="1260" />
+        </div>
+        <div class="field">
+          <label id="t_h" for="hInput">Yükseklik</label>
+          <input id="hInput" type="number" inputmode="numeric" placeholder="2400" />
+        </div>
+        <div class="field">
+          <label id="t_dpi" for="dpiInput">DPI</label>
+          <input id="dpiInput" type="number" inputmode="numeric" placeholder="boş = sıfırla" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-primary" id="applyCustomBtn" type="button">Uygula</button>
+        <button class="pill-btn" id="saveCustomBtn" type="button">Kaydet</button>
+        <button class="btn-reset" id="resetBtn" type="button">Sıfırla</button>
+      </div>
+
+      <div class="raw-row">
+        <input id="rawCmdInput" type="text" placeholder="wm size" autocomplete="off" />
+        <button class="pill-btn" id="sendRawBtn" type="button">Gönder</button>
+      </div>
+
+      <div class="grid" id="savedGrid"></div>
+    </div>
+
+    <div class="card">
+      <p class="section-title" id="t_log">Kayıt</p>
+      <div class="log" id="logBox">Hazır.</div>
+    </div>
+
+    <div class="footer">Made by <strong>Cheft</strong></div>
+  </div>
+
+  <script>
+    const I18N = {
+      tr: {
+        title: "ViewShift Panel", sub: "Siyahsız basık ekran profilleri",
+        themeLight: "Açık", themeDark: "Koyu", connect: "Bağlan",
+        waiting: "Shizuku bekleniyor", connected: "Shizuku bağlı",
+        presets: "Basık / Tam Ekran Profilleri", custom: "Özel", ratio: "Oran",
+        w: "Genişlik", h: "Yükseklik", dpi: "DPI",
+        apply: "Uygula", save: "Kaydet", reset: "Sıfırla", log: "Kayıt",
+        missing: "Genişlik ve yükseklik gir.", sent: "Komut: ",
+        note: "Önce <strong>Basık 1.17×</strong> (1260×2400) dene. Kayıt kutusunda <strong>OK</strong> veya <strong>Hata</strong> satırı görünecek; takılırsa <strong>Sıfırla</strong> ile dön."
+      },
+      en: {
+        title: "ViewShift Panel", sub: "Borderless stretched profiles",
+        themeLight: "Light", themeDark: "Dark", connect: "Connect",
+        waiting: "Waiting for Shizuku", connected: "Shizuku connected",
+        presets: "Stretched / Full Profiles", custom: "Custom", ratio: "Ratio",
+        w: "Width", h: "Height", dpi: "DPI",
+        apply: "Apply", save: "Save", reset: "Reset", log: "Log",
+        missing: "Enter width and height.", sent: "Command: ",
+        note: "Try <strong>Stretch 1.17×</strong> (1260×2400) first. Look for <strong>OK</strong> or <strong>Hata</strong> in Log; use <strong>Reset</strong> if stuck."
+      }
+    };
+
+    const PRESETS = [
+      { id: "stretch_17", label: "Basık 1.17×", sub: "1260×2400", w: 1260, h: 2400, dpi: null },
+      { id: "stretch_24", label: "Basık 1.24×", sub: "1344×2400", w: 1344, h: 2400, dpi: null },
+      { id: "stretch_33", label: "Basık 1.33×", sub: "1440×2400", w: 1440, h: 2400, dpi: null },
+      { id: "native_209", label: "Doğal 20:9",  sub: "1080×2400", w: 1080, h: 2400, dpi: null },
+      { id: "native_205", label: "Doğal 20.5",  sub: "1080×2460", w: 1080, h: 2460, dpi: null },
+      { id: "custom",     label: "Özel",        sub: "wm size",   w: null, h: null, dpi: null }
+    ];
+
+    const STORAGE_KEY = "vs_stretch_profiles_v2";
+    let lang = "tr";
+    let theme = "dark";
+    let activePreset = null;
+    let profiles = [];
+
+    try {
+      lang = localStorage.getItem("vs_lang") || "tr";
+      theme = localStorage.getItem("vs_theme") || "dark";
+      profiles = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      if (!Array.isArray(profiles)) profiles = [];
+    } catch (_) {}
+
+    const log = (msg) => {
+      const box = document.getElementById("logBox");
+      if (!box) return;
+      box.textContent = `[${new Date().toLocaleTimeString()}] ${msg}\n` + box.textContent;
+    };
+
+    window.addEventListener("error", (e) => {
+      log("JS Hatası: " + (e.message || "bilinmeyen"));
+    });
+
+    const runCmd = (cmd) => {
+      log(I18N[lang].sent + cmd);
+      if (window.AndroidBridge && typeof window.AndroidBridge.runCommand === "function") {
+        window.AndroidBridge.runCommand(cmd);
+      } else {
+        log("AndroidBridge bulunamadı.");
+      }
+    };
+
+    const applySize = (w, h, dpi) => {
+      runCmd(`wm size ${w}x${h}`);
+      if (dpi) runCmd(`wm density ${dpi}`);
+    };
+
+    const calcRatio = (w, h) => {
+      const a = parseInt(w, 10), b = parseInt(h, 10);
+      if (!a || !b) return "-";
+      return (a / b).toFixed(2);
+    };
+
+    const updateRatio = () => {
+      const w = document.getElementById("wInput").value.trim();
+      const h = document.getElementById("hInput").value.trim();
+      document.getElementById("ratioPreview").textContent = `${I18N[lang].ratio}: ${calcRatio(w, h)}`;
+    };
+
+    const renderPresets = () => {
+      const grid = document.getElementById("presetGrid");
+      grid.innerHTML = "";
+      PRESETS.forEach((p) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "preset" + (activePreset === p.id ? " active" : "");
+        const title = p.id === "custom" ? I18N[lang].custom : p.label;
+        btn.innerHTML = `<strong>${title}</strong><span>${p.sub}</span>`;
+        btn.onclick = () => {
+          activePreset = p.id;
+          renderPresets();
+          if (p.id === "custom") {
+            document.getElementById("wInput").focus();
+            return;
+          }
+          document.getElementById("wInput").value = p.w;
+          document.getElementById("hInput").value = p.h;
+          document.getElementById("dpiInput").value = "";
+          updateRatio();
+          applySize(p.w, p.h, p.dpi);
+        };
+        grid.appendChild(btn);
+      });
+    };
+
+    const renderProfiles = () => {
+      const grid = document.getElementById("savedGrid");
+      grid.innerHTML = "";
+      profiles.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "preset";
+        card.innerHTML = `
+          <strong>${item.w}×${item.h}</strong>
+          <span>${item.dpi ? item.dpi + " DPI" : calcRatio(item.w, item.h)}</span>
+          <button type="button" class="del-btn">✕</button>
+        `;
+        card.onclick = () => {
+          document.getElementById("wInput").value = item.w;
+          document.getElementById("hInput").value = item.h;
+          document.getElementById("dpiInput").value = item.dpi || "";
+          updateRatio();
+          applySize(item.w, item.h, item.dpi || null);
+        };
+        card.querySelector(".del-btn").onclick = (e) => {
+          e.stopPropagation();
+          profiles.splice(idx, 1);
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles)); } catch (_) {}
+          renderProfiles();
+        };
+        grid.appendChild(card);
+      });
+    };
+
+    const applyUI = () => {
+      const d = I18N[lang];
+      document.documentElement.lang = lang;
+      document.documentElement.setAttribute("data-theme", theme);
+      document.getElementById("t_title").textContent = d.title;
+      document.getElementById("t_sub").textContent = d.sub;
+      document.getElementById("langBtn").textContent = lang === "tr" ? "EN" : "TR";
+      document.getElementById("themeBtn").textContent = theme === "dark" ? d.themeLight : d.themeDark;
+      document.getElementById("connectBtn").textContent = d.connect;
+      document.getElementById("t_presets").textContent = d.presets;
+      document.getElementById("t_note").innerHTML = d.note;
+      document.getElementById("t_custom").textContent = d.custom;
+      document.getElementById("t_w").textContent = d.w;
+      document.getElementById("t_h").textContent = d.h;
+      document.getElementById("t_dpi").textContent = d.dpi;
+      document.getElementById("applyCustomBtn").textContent = d.apply;
+      document.getElementById("saveCustomBtn").textContent = d.save;
+      document.getElementById("resetBtn").textContent = d.reset;
+      document.getElementById("t_log").textContent = d.log;
+      if (!document.getElementById("statusDot").classList.contains("ok")) {
+        document.getElementById("statusText").textContent = d.waiting;
+      }
+      renderPresets();
+      renderProfiles();
+      updateRatio();
+    };
+
+    const sendRawCmd = () => {
+      const input = document.getElementById("rawCmdInput");
+      const cmd = input.value.trim();
+      if (!cmd) return;
+      if (!/^wm(\s|$)/i.test(cmd)) {
+        log("Yalnızca wm komutları gönderilebilir.");
+        return;
+      }
+      runCmd(cmd);
+    };
+
+    document.getElementById("sendRawBtn").onclick = sendRawCmd;
+    document.getElementById("rawCmdInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendRawCmd();
+    });
+
+    document.getElementById("langBtn").onclick = () => {
+      lang = lang === "tr" ? "en" : "tr";
+      try { localStorage.setItem("vs_lang", lang); } catch (_) {}
+      applyUI();
+    };
+
+    document.getElementById("themeBtn").onclick = () => {
+      theme = theme === "dark" ? "light" : "dark";
+      try { localStorage.setItem("vs_theme", theme); } catch (_) {}
+      applyUI();
+    };
+
+    document.getElementById("connectBtn").onclick = () => {
+      log("Shizuku bağlantısı isteniyor...");
+      if (window.AndroidBridge && typeof window.AndroidBridge.connectShizuku === "function") {
+        window.AndroidBridge.connectShizuku();
+      }
+    };
+
+    document.getElementById("wInput").addEventListener("input", updateRatio);
+    document.getElementById("hInput").addEventListener("input", updateRatio);
+
+    document.getElementById("applyCustomBtn").onclick = () => {
+      const w = document.getElementById("wInput").value.trim();
+      const h = document.getElementById("hInput").value.trim();
+      const dpi = document.getElementById("dpiInput").value.trim();
+      if (!w || !h) { log(I18N[lang].missing); return; }
+      activePreset = "custom";
+      renderPresets();
+      applySize(w, h, dpi || null);
+    };
+
+    document.getElementById("saveCustomBtn").onclick = () => {
+      const w = document.getElementById("wInput").value.trim();
+      const h = document.getElementById("hInput").value.trim();
+      const dpi = document.getElementById("dpiInput").value.trim();
+      if (!w || !h) { log(I18N[lang].missing); return; }
+      profiles.unshift({ w, h, dpi });
+      profiles = profiles.slice(0, 6);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles)); } catch (_) {}
+      renderProfiles();
+    };
+
+    document.getElementById("resetBtn").onclick = () => {
+      activePreset = null;
+      renderPresets();
+      runCmd("wm size reset");
+      runCmd("wm density reset");
+    };
+
+    window.onShizukuStatus = (connected, msg) => {
+      const dot = document.getElementById("statusDot");
+      const txt = document.getElementById("statusText");
+      const ok = Boolean(connected);
+      dot.className = "dot " + (ok ? "ok" : "err");
+      txt.textContent = msg || (ok ? I18N[lang].connected : I18N[lang].waiting);
+      log(txt.textContent);
+    };
+
+    window.onCommandLog = (msg) => log(msg);
+
+    window.onLicenseStatus = (active) => {
+      document.querySelectorAll(".preset, .btn-primary, #saveCustomBtn").forEach((el) => {
+        el.style.opacity = active ? "1" : "0.45";
+        el.style.pointerEvents = active ? "auto" : "none";
+      });
+    };
+
+    try { applyUI(); } catch (e) { log("Init hatası: " + e.message); }
+  </script>
+</body>
+</html>
